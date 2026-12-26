@@ -1,8 +1,8 @@
 motif 1
-// Векторный герой платформера в стиле Марио. Все детали редактируются; растровых вставок нет.
+// Векторный герой платформера: свой персонаж Motif в шапке, куртке и с веснушками. Все детали редактируются; растровых вставок нет.
 // Пропорции и цвета меняются в панели «Персонаж». Кости и ключи связаны через let.
 artboard "Герой платформера" 320x384 bg #dce7ef game
-// @motif-characters {"schema":1,"characters":[{"root":"hero","name":"Герой платформера","rig":"humanoid-platformer-v1","bones":["pelvis","spine","neck","arm_back","fore_back","hand_back","arm_front","fore_front","hand_front","thigh_back_bone","shin_back_bone","thigh_front_bone","shin_front_bone","foot_back","foot_front"],"slots":[{"id":"head","name":"Голова","variants":[{"id":"face","name":"Лицо и усы","groups":["face"]}]},{"id":"hat","name":"Головной убор","variants":[{"id":"cap","name":"Кепка","groups":["cap"]},{"id":"none","name":"Без кепки","groups":[]}]},{"id":"torso","name":"Тело и одежда","variants":[{"id":"overalls","name":"Комбинезон","groups":["torso"]}]},{"id":"arms","name":"Рукава","variants":[{"id":"shirt","name":"Рубашка","groups":["upper_back","lower_back","upper_front","lower_front"]}]},{"id":"hands","name":"Кисти","variants":[{"id":"gloves","name":"Перчатки","groups":["glove_back","glove_front"]},{"id":"bare","name":"Без перчаток","groups":["bare_back","bare_front"]}]},{"id":"legs","name":"Ноги","variants":[{"id":"pants","name":"Брюки","groups":["thigh_back","shin_back","thigh_front","shin_front"]}]},{"id":"feet","name":"Обувь","variants":[{"id":"boots","name":"Ботинки","groups":["boot_back","boot_front"]}]},{"id":"back","name":"На спине","variants":[{"id":"none","name":"Без предмета","groups":[]},{"id":"pack","name":"Сумка мастера","groups":["pack"]}]},{"id":"hand_item","name":"В руке","variants":[{"id":"none","name":"Без предмета","groups":[]},{"id":"wrench","name":"Гаечный ключ","groups":["wrench"]}]}],"looks":[{"name":"Красный герой","slots":{"head":"face","hat":"cap","torso":"overalls","arms":"shirt","hands":"gloves","legs":"pants","feet":"boots","back":"none","hand_item":"none"},"parameters":{"hero_size":1.15,"head_size":1.0,"body_width":1.0,"leg_length":1.0,"stride":1.0,"detail":1.0},"palette":{"red":"#e63235","blue":"#2058b7","skin":"#f3bd87","hair":"#48291e","glove":"#fff2d4","shoe":"#80502e","metal":"#ffd34b","ink":"#262334"}},{"name":"Зелёный герой","slots":{"head":"face","hat":"cap","torso":"overalls","arms":"shirt","hands":"gloves","legs":"pants","feet":"boots","back":"none","hand_item":"none"},"parameters":{"hero_size":1.15,"head_size":1.0,"body_width":0.9,"leg_length":1.12,"stride":1.0,"detail":1.0},"palette":{"red":"#35964b","blue":"#283e8b","skin":"#f3bd87","hair":"#48291e","glove":"#fff2d4","shoe":"#80502e","metal":"#ffd34b","ink":"#262334"}},{"name":"Плоские цвета","slots":{"head":"face","hat":"cap","torso":"overalls","arms":"shirt","hands":"gloves","legs":"pants","feet":"boots","back":"none","hand_item":"none"},"parameters":{"hero_size":1.15,"head_size":1.0,"body_width":1.0,"leg_length":1.0,"stride":1.0,"detail":0.0},"palette":{"red":"#e63235","blue":"#2058b7","skin":"#f3bd87","hair":"#48291e","glove":"#fff2d4","shoe":"#80502e","metal":"#ffd34b","ink":"#262334"}}],"motions":[{"name":"Покой","clip":"Idle"},{"name":"Ходьба","clip":"Walk"},{"name":"Бег","clip":"Run"},{"name":"Прыжок","clip":"Jump"}],"parameters":[{"name":"hero_size","label":"Размер героя","min":0.9,"max":1.3},{"name":"head_size","label":"Размер головы","min":0.85,"max":1.15},{"name":"body_width","label":"Полнота","min":0.85,"max":1.15},{"name":"leg_length","label":"Длина ног","min":0.8,"max":1.15},{"name":"stride","label":"Ширина шага","min":0.7,"max":1.1},{"name":"detail","label":"Объём и мелкие детали","min":0.0,"max":1.0}],"palette":[{"name":"red","label":"Кепка и рубашка"},{"name":"blue","label":"Комбинезон"},{"name":"skin","label":"Кожа"},{"name":"hair","label":"Волосы и усы"},{"name":"glove","label":"Перчатки"},{"name":"shoe","label":"Ботинки"},{"name":"metal","label":"Пуговицы"},{"name":"ink","label":"Обводка"}]}]}
+// @motif-characters {"schema":1,"characters":[{"root":"hero","name":"Герой платформера","rig":"humanoid-platformer-v1","bones":["pelvis","spine","neck","arm_back","fore_back","hand_back","arm_front","fore_front","hand_front","thigh_back_bone","shin_back_bone","thigh_front_bone","shin_front_bone","foot_back","foot_front"],"slots":[{"id":"head","name":"Голова","variants":[{"id":"face","name":"Лицо и веснушки","groups":["face"]}]},{"id":"hat","name":"Головной убор","variants":[{"id":"cap","name":"Шапка","groups":["cap"]},{"id":"none","name":"Без шапки","groups":[]}]},{"id":"torso","name":"Тело и одежда","variants":[{"id":"overalls","name":"Куртка","groups":["torso"]}]},{"id":"arms","name":"Рукава","variants":[{"id":"shirt","name":"Куртка","groups":["upper_back","lower_back","upper_front","lower_front"]}]},{"id":"hands","name":"Кисти","variants":[{"id":"gloves","name":"Перчатки","groups":["glove_back","glove_front"]},{"id":"bare","name":"Без перчаток","groups":["bare_back","bare_front"]}]},{"id":"legs","name":"Ноги","variants":[{"id":"pants","name":"Брюки","groups":["thigh_back","shin_back","thigh_front","shin_front"]}]},{"id":"feet","name":"Обувь","variants":[{"id":"boots","name":"Ботинки","groups":["boot_back","boot_front"]}]},{"id":"back","name":"На спине","variants":[{"id":"none","name":"Без предмета","groups":[]},{"id":"pack","name":"Сумка мастера","groups":["pack"]}]},{"id":"hand_item","name":"В руке","variants":[{"id":"none","name":"Без предмета","groups":[]},{"id":"wrench","name":"Гаечный ключ","groups":["wrench"]}]}],"looks":[{"name":"Оранжевый герой","slots":{"head":"face","hat":"cap","torso":"overalls","arms":"shirt","hands":"bare","legs":"pants","feet":"boots","back":"none","hand_item":"none"},"parameters":{"hero_size":1.15,"head_size":1.0,"body_width":1.0,"leg_length":1.0,"stride":1.0,"detail":1.0},"palette":{"red":"#f0782d","blue":"#2f7f86","skin":"#f3bd87","hair":"#48291e","glove":"#fff2d4","shoe":"#80502e","metal":"#ffd34b","ink":"#262334"}},{"name":"Зелёный герой","slots":{"head":"face","hat":"cap","torso":"overalls","arms":"shirt","hands":"bare","legs":"pants","feet":"boots","back":"none","hand_item":"none"},"parameters":{"hero_size":1.15,"head_size":1.0,"body_width":0.9,"leg_length":1.12,"stride":1.0,"detail":1.0},"palette":{"red":"#35964b","blue":"#283e8b","skin":"#f3bd87","hair":"#48291e","glove":"#fff2d4","shoe":"#80502e","metal":"#ffd34b","ink":"#262334"}},{"name":"Плоские цвета","slots":{"head":"face","hat":"cap","torso":"overalls","arms":"shirt","hands":"bare","legs":"pants","feet":"boots","back":"none","hand_item":"none"},"parameters":{"hero_size":1.15,"head_size":1.0,"body_width":1.0,"leg_length":1.0,"stride":1.0,"detail":0.0},"palette":{"red":"#f0782d","blue":"#2f7f86","skin":"#f3bd87","hair":"#48291e","glove":"#fff2d4","shoe":"#80502e","metal":"#ffd34b","ink":"#262334"}}],"motions":[{"name":"Покой","clip":"Idle"},{"name":"Ходьба","clip":"Walk"},{"name":"Бег","clip":"Run"},{"name":"Прыжок","clip":"Jump"}],"parameters":[{"name":"hero_size","label":"Размер героя","min":0.9,"max":1.3},{"name":"head_size","label":"Размер головы","min":0.85,"max":1.15},{"name":"body_width","label":"Полнота","min":0.85,"max":1.15},{"name":"leg_length","label":"Длина ног","min":0.8,"max":1.15},{"name":"stride","label":"Ширина шага","min":0.7,"max":1.1},{"name":"detail","label":"Объём и мелкие детали","min":0.0,"max":1.0}],"palette":[{"name":"red","label":"Шапка и куртка"},{"name":"blue","label":"Футболка и брюки"},{"name":"skin","label":"Кожа"},{"name":"hair","label":"Волосы и брови"},{"name":"glove","label":"Перчатки"},{"name":"shoe","label":"Ботинки"},{"name":"metal","label":"Молния и застёжки"},{"name":"ink","label":"Обводка"}]}]}
 
 let hero_size = 1.15
 let head_size = 1.0
@@ -10,8 +10,8 @@ let body_width = 1.0
 let leg_length = 1.0
 let stride = 1.0
 let detail = 1.0
-let red = #e63235
-let blue = #2058b7
+let red = #f0782d
+let blue = #2f7f86
 let skin = #f3bd87
 let hair = #48291e
 let glove = #fff2d4
@@ -70,7 +70,7 @@ group hero "Герой" at 160 346 scale hero_size {
             }
           }
           bone hand_back "Кисть back" at 25 0 len 18 {
-            group glove_back "Перчатка back"  {
+            group glove_back "Перчатка back" hidden {
               path glove_back_shape d "M-4 -10 Q-7 -15 0 -16 L12 -15 Q18 -18 23 -11 Q30 -9 28 -2 Q31 5 23 10 Q15 16 5 12 L0 8 Q-7 13 -12 6 Q-16 1 -11 -4 L-4 -5 Z" fill glove stroke ink 2.2
               rect glove_back_cuff at -4 -1 size 10 22 r 3 fill glove stroke ink 2
               group glove_back_detail opacity detail  {
@@ -80,7 +80,7 @@ group hero "Герой" at 160 346 scale hero_size {
                 path glove_back_crease2 d "M18 -10 L20 -4" fill none stroke ink 1.3 cap round opacity 0.45
               }
             }
-            group bare_back "Кисть back" hidden {
+            group bare_back "Кисть back" {
               path bare_back_shape d "M-4 -10 Q-7 -15 0 -16 L12 -15 Q18 -18 23 -11 Q30 -9 28 -2 Q31 5 23 10 Q15 16 5 12 L0 8 Q-7 13 -12 6 Q-16 1 -11 -4 L-4 -5 Z" fill skin stroke ink 2.2
               rect bare_back_cuff at -4 -1 size 10 22 r 3 fill skin stroke ink 2
               group bare_back_detail opacity detail  {
@@ -93,22 +93,22 @@ group hero "Герой" at 160 346 scale hero_size {
           }
         }
       }
-      group torso "Рубашка и комбинезон" at 22 0 rot 90 scale body_width 1 {
+      group torso "Куртка и футболка" at 22 0 rot 90 scale body_width 1 {
         path shirt_body d "M-18 -29 Q-31 -22 -29 -7 L-26 12 Q-16 25 10 25 Q38 24 38 6 Q37 -13 21 -27 Q5 -34 -18 -29 Z" fill red stroke ink 2.4
-        path overall_belly d "M-23 -18 L-10 -13 L6 -17 L21 -18 L27 -4 Q38 1 38 13 Q31 28 7 29 Q-18 30 -28 14 L-27 -3 Z" fill blue stroke ink 2.2
-        path strap_far d "M-24 -27 L-14 -29 L-9 -9 L-17 -5 Z" fill blue stroke ink 2
-        path strap_front d "M7 -30 L17 -27 L23 -9 L13 -6 Z" fill blue stroke ink 2
-        ellipse button_far at -12 -7 size 8 fill metal stroke ink 1.5
-        ellipse button_front at 18 -7 size 9 fill metal stroke ink 1.5
+        path overall_belly d "M-7 -28 L13 -29 Q22 -8 21 25 Q6 28 -9 26 Q-12 -2 -7 -28 Z" fill blue stroke ink 2.2
+        path strap_far d "M-10 -29 L-3 -29 L-6 26 L-13 25 Z" fill red stroke ink 2
+        path strap_front d "M10 -30 L17 -29 L24 25 L17 26 Z" fill red stroke ink 2
+        rect button_far at 17 4 size 4 9 r 1 fill metal stroke ink 1.2
+        rect button_front at 13 -27 size 8 4 r 1 fill metal stroke ink 1.2
         group torso_detail opacity detail  {
           path belly_shine d "M-10 1 Q6 -8 25 0 Q32 7 25 13 Q12 8 -7 12 Z" fill #fff opacity 0.12
           path belly_shadow d "M-26 8 Q-8 27 31 16 Q22 31 1 28 Q-18 28 -26 16 Z" fill #000 opacity 0.16
-          path bib_pocket d "M-2 -3 L10 -3 L10 6 Q4 10 -2 5 Z" fill none stroke ink 1.5 opacity 0.55
-          ellipse button_spark at 16 -9 size 2.5 fill #fff 
+          path bib_pocket d "M25 4 L35 3 L34 13 L26 13 Z" fill none stroke ink 1.5 opacity 0.55
+          ellipse button_spark at 17 1 size 1.6 fill #fff 
         }
       }
       bone neck "Голова" at 50 0 len 20 {
-        group face "Лицо, волосы и усы" at 24 0 rot 90 scale head_size {
+        group face "Лицо и волосы" at 24 0 rot 90 scale head_size {
           rect neck_skin at -6 25 size 17 17 r 5 fill skin stroke ink 2
           path hair_back d "M-29 4 Q-43 -15 -30 -32 Q-15 -49 10 -34 L17 -20 L8 17 Q-6 31 -26 19 L-31 10 Z" fill hair stroke ink 2.4
           path face_shape d "M-16 -29 Q1 -40 20 -28 Q30 -17 29 -3 L37 7 Q35 27 16 31 Q-6 33 -17 17 L-25 5 Z" fill skin stroke ink 2.2
@@ -121,27 +121,27 @@ group hero "Герой" at 160 346 scale hero_size {
           ellipse pupil at 19 -9 size 3 11 fill ink 
           ellipse eye_glint at 18 -13 size 2.5 fill #fff 
           path eyebrow d "M10 -25 Q18 -31 27 -24 L26 -20 Q16 -25 10 -20 Z" fill hair 
-          path mustache d "M5 2 Q11 -5 19 -1 Q29 -6 36 1 Q42 6 37 11 Q30 17 26 10 Q21 18 16 12 Q9 17 5 10 Q0 12 -2 7 Z" fill hair stroke ink 1.5
-          ellipse nose at 35 -1 size 28 23 fill skin stroke ink 2
+          path mustache d "M11 5 L14 5 L14 8 L11 8 Z M18 9 L21 9 L21 12 L18 12 Z M25 5 L28 5 L28 8 L25 8 Z" fill #c2643a opacity 0.65
+          ellipse nose at 31 2 size 10 9 fill skin stroke ink 1.8
           group nose_detail opacity detail  {
-            ellipse nose_light at 36 -6 size 13 7 fill #fff opacity 0.25
+            ellipse nose_light at 31 0 size 4 3 fill #fff opacity 0.3
           }
           ellipse ear at -15 3 size 21 29 fill skin stroke ink 2
           path ear_fold d "M-18 10 Q-24 -1 -16 -5 Q-10 -6 -10 1" fill none stroke #b87852 2.5 cap round
           path sideburn d "M-20 -25 L-8 -23 L-9 -1 Q-16 6 -21 -3 Z" fill hair 
-          path smile d "M16 22 Q23 23 28 18" fill none stroke hair 2 cap round
+          path smile d "M13 18 Q21 25 29 16" fill none stroke ink 2 cap round
         }
-        group cap "Кепка" at 30 0 rot 90 scale head_size {
-          path cap_crown d "M-36 -18 Q-47 -32 -31 -43 Q-8 -58 22 -44 Q34 -40 33 -21 L20 -15 L-13 -15 Z" fill red stroke ink 2.4
+        group cap "Шапка" at 30 0 rot 90 scale head_size {
+          path cap_crown d "M-35 -16 Q-41 -44 -6 -50 Q27 -52 33 -22 L31 -15 Q0 -21 -35 -14 Z" fill red stroke ink 2.4
           group cap_detail opacity detail  {
             path cap_shadow d "M-36 -28 Q-18 -18 8 -24 L28 -24 L27 -15 L-20 -13 L-36 -18 Z" fill #000 opacity 0.19
             path cap_shine d "M-25 -39 Q-4 -50 16 -42" fill none stroke #fff 5 cap round opacity 0.2
           }
-          ellipse cap_badge at 20 -30 size 19 19 fill glove stroke ink 1
-          path cap_emblem d "M14 -25 L15 -35 L20 -30 L24 -35 L26 -25" fill none stroke red 2.6 join round
-          path cap_brim d "M-13 -18 Q12 -24 34 -21 Q45 -20 48 -13 Q32 -7 13 -11 L-11 -12 Z" fill red stroke ink 2.2
+          ellipse cap_badge at -6 -53 size 16 16 fill glove stroke ink 1.6
+          path cap_emblem d "M-20 -42 L-18 -24 M-6 -46 L-5 -24 M8 -46 L8 -24 M21 -39 L20 -24" fill none stroke ink 1.4 cap round opacity 0.35
+          path cap_brim d "M-37 -20 Q0 -27 34 -22 L34 -12 Q0 -17 -37 -10 Z" fill red stroke ink 2.2
           group cap_brim_detail opacity detail  {
-            path cap_brim_under d "M10 -12 Q29 -9 47 -13 Q35 -6 13 -9 Z" fill #000 opacity 0.25
+            path cap_brim_under d "M-37 -13 Q0 -19 34 -15 L34 -12 Q0 -17 -37 -10 Z" fill #000 opacity 0.25
           }
         }
       }
@@ -160,7 +160,7 @@ group hero "Герой" at 160 346 scale hero_size {
             }
           }
           bone hand_front "Кисть front" at 25 0 len 18 {
-            group glove_front "Перчатка front"  {
+            group glove_front "Перчатка front" hidden {
               path glove_front_shape d "M-4 -10 Q-7 -15 0 -16 L12 -15 Q18 -18 23 -11 Q30 -9 28 -2 Q31 5 23 10 Q15 16 5 12 L0 8 Q-7 13 -12 6 Q-16 1 -11 -4 L-4 -5 Z" fill glove stroke ink 2.2
               rect glove_front_cuff at -4 -1 size 10 22 r 3 fill glove stroke ink 2
               group glove_front_detail opacity detail  {
@@ -170,7 +170,7 @@ group hero "Герой" at 160 346 scale hero_size {
                 path glove_front_crease2 d "M18 -10 L20 -4" fill none stroke ink 1.3 cap round opacity 0.45
               }
             }
-            group bare_front "Кисть front" hidden {
+            group bare_front "Кисть front" {
               path bare_front_shape d "M-4 -10 Q-7 -15 0 -16 L12 -15 Q18 -18 23 -11 Q30 -9 28 -2 Q31 5 23 10 Q15 16 5 12 L0 8 Q-7 13 -12 6 Q-16 1 -11 -4 L-4 -5 Z" fill skin stroke ink 2.2
               rect bare_front_cuff at -4 -1 size 10 22 r 3 fill skin stroke ink 2
               group bare_front_detail opacity detail  {
