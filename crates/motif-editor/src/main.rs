@@ -17,6 +17,7 @@ mod compound;
 mod field_ui;
 mod game_panel;
 mod game_ui;
+mod graph_tools;
 mod guides;
 mod highlight;
 mod importer;
