@@ -884,7 +884,7 @@ impl App {
     /// Moves the shapes of piece `id` so their edges land on whole pixels of the export.
     fn align_to_pixels(&mut self, id: &str) {
         if self.key_time().is_some() {
-            self.status = "Выравнивание по пикселям меняет сцену: выключите Animate".into();
+            self.status = "Выравнивание по пикселям меняет сам рисунок: перейдите в «Рисование»".into();
             return;
         }
         let Some(i) = self.scene.doc.index_of(id) else { return };
@@ -2319,9 +2319,11 @@ impl App {
                         field(self, ui, "Фаза", Prop::Phase, 0.01, -1000.0..=1000.0, 1.0, 2);
                     });
                     ui.label(
-                        RichText::new("Ставьте ключи в Animate: «Появление» 0 → 100% — буквы выпрыгивают по одной; «Фаза» 0 → 1 — волна пробегает по тексту.")
-                            .size(11.5)
-                            .color(FAINT),
+                        RichText::new(
+                            "Ставьте ключи в «Анимации»: «Появление» 0 → 100% — буквы выпрыгивают по одной; «Фаза» 0 → 1 — волна пробегает по тексту.",
+                        )
+                        .size(11.5)
+                        .color(FAINT),
                     );
                 });
             }
@@ -2517,7 +2519,7 @@ impl App {
                 let fmt = |c: Color32| egui::TextFormat { color: c, font_id: theme::ui_font(12.0), line_height: Some(18.0), ..Default::default() };
                 match self.key_time() {
                     Some((anim, t)) => {
-                        job.append(&format!("Animate · {anim}"), 0.0, fmt(ACCENT));
+                        job.append(&format!("{} · {anim}", self.workspace().name()), 0.0, fmt(ACCENT));
                         job.append(": изменения ставят ключи в ", 0.0, fmt(MUTED));
                         job.append(&format!("{} с", fmt_num(t)), 0.0, fmt(ACCENT));
                         job.append(". Ромб рядом со свойством ставит или снимает ключ.", 0.0, fmt(MUTED));
@@ -2535,8 +2537,8 @@ impl App {
                         job.append(": правки попадут в блок override { } в конце скрипта, сам цикл не меняется.", 0.0, fmt(MUTED));
                     }
                     None => {
-                        job.append("Design", 0.0, fmt(FG));
-                        job.append(": правки меняют числа прямо в скрипте. Для ключей включите Animate.", 0.0, fmt(MUTED));
+                        job.append("Рисование", 0.0, fmt(FG));
+                        job.append(": правки меняют числа прямо в скрипте. Ключи ставятся в «Настройке» и «Анимации».", 0.0, fmt(MUTED));
                     }
                 }
                 ui.label(job);
@@ -2700,8 +2702,8 @@ impl App {
             let (x, y) = self.pointer_doc.map_or(("—".into(), "—".into()), |p| (format!("{:.0}", p.x), format!("{:.0}", p.y)));
             ui.label(small(format!("x {x}  y {y}"), FAINT));
             let mode = match self.key_time() {
-                Some((a, _)) => format!("Animate · {a}"),
-                None => "Design".into(),
+                Some((a, _)) => format!("{} · {a}", self.workspace().name()),
+                None => self.workspace().name().into(),
             };
             ui.label(small(mode, FAINT));
             ui.label(small(format!("история: {}", self.undo.len()), FAINT));
@@ -3044,12 +3046,14 @@ impl App {
         };
         if self.key_time().is_some() {
             painter.rect_stroke(rect, 0.0, Stroke::new(2.0, ACCENT), StrokeKind::Inside);
-            let badge = painter.layout_no_wrap("ANIMATE · АВТОКЛЮЧИ".into(), theme::semibold(11.0), ACCENT_INK);
-            let b = Rect::from_min_size(rect.min + vec2(12.0 + ruler, 10.0 + ruler), galley_size(&badge) + vec2(16.0, 6.0));
+            let badge = painter.layout_no_wrap(mode_badge(self.workspace(), self.auto_key), theme::semibold(11.0), ACCENT_INK);
+            // Bottom left: at the top it covered the name of a board that starts near the corner.
+            let size = galley_size(&badge) + vec2(16.0, 6.0);
+            let b = Rect::from_min_size(rect.left_bottom() + vec2(12.0 + ruler, -10.0 - size.y), size);
             painter.rect_filled(b, 5.0, ACCENT);
             painter.galley(b.min + vec2(8.0, 3.0), badge, ACCENT_INK);
         }
-        self.isolation_bar(ui, rect, ruler, if self.key_time().is_some() { 30.0 } else { 0.0 });
+        self.isolation_bar(ui, rect, ruler);
         painter.text(
             rect.right_bottom() - vec2(12.0, 10.0),
             Align2::RIGHT_BOTTOM,
@@ -3877,6 +3881,11 @@ pub(crate) enum FileAction {
 fn updater_path() -> Option<PathBuf> {
     let p = std::env::current_exe().ok()?.parent()?.join("update.bat");
     p.exists().then_some(p)
+}
+
+/// The badge on the canvas while edits write keys: the workspace and whether autokey is on.
+pub(crate) fn mode_badge(space: crate::workspace::Workspace, auto_key: bool) -> String {
+    format!("{} · {}", space.name().to_uppercase(), if auto_key { "АВТОКЛЮЧ" } else { "КЛЮЧИ ВРУЧНУЮ" })
 }
 
 pub(crate) fn mtime(p: &std::path::Path) -> Option<SystemTime> {

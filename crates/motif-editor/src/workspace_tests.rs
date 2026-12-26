@@ -335,3 +335,9 @@ fn drawing_edits_the_drawing_for_every_clip_and_names_clips_that_key_the_propert
     assert_eq!(app.time, 0.4);
     assert_eq!(app.display_doc(), app.pose_anim(app.current_anim().unwrap(), 0.4));
 }
+
+#[test]
+fn the_canvas_badge_names_the_workspace_in_russian() {
+    assert_eq!(crate::app::mode_badge(Workspace::Setup, true), "НАСТРОЙКА · АВТОКЛЮЧ");
+    assert_eq!(crate::app::mode_badge(Workspace::Animate, false), "АНИМАЦИЯ · КЛЮЧИ ВРУЧНУЮ");
+}

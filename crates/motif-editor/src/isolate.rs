@@ -313,7 +313,7 @@ impl App {
 
     /// The path of nesting above the canvas: the artboard, the groups around the isolated one and
     /// the group itself. A click on a name goes out to that level.
-    pub(crate) fn isolation_bar(&mut self, ui: &mut egui::Ui, rect: Rect, ruler: f32, below: f32) {
+    pub(crate) fn isolation_bar(&mut self, ui: &mut egui::Ui, rect: Rect, ruler: f32) {
         let doc = &self.scene.doc;
         let Some(g) = self.scope(doc) else { return };
         let mut chain = vec![g];
@@ -330,7 +330,7 @@ impl App {
             .map(|(_, symbol)| (self.copies_of(&symbol), self.symbol_from(&symbol), symbol, self.copy_only));
         let mut only: Option<bool> = None;
 
-        let at = rect.min + vec2(ruler + 12.0, ruler + 10.0 + below);
+        let at = rect.min + vec2(ruler + 12.0, ruler + 10.0);
         let area = Rect::from_min_max(at, egui::pos2((rect.right() - 10.0).max(at.x + 40.0), at.y + 28.0));
         // The strip takes the clicks that fall on it: the objects under it are not picked through it.
         let seen = egui::Id::unique("isolation-bar");

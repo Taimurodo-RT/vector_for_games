@@ -309,13 +309,13 @@ impl App {
         });
         let hint = if self.anim.is_some() {
             format!(
-                "Кадр {} из {} идёт по времени таймлайна, {} к/с: обводите его в Animate.",
+                "Кадр {} из {} идёт по времени таймлайна, {} к/с: обводите его в «Анимации».",
                 sheet.frame_at(Some(self.time)) + 1,
                 sheet.frames,
                 motif_script::fmt_num(sheet.fps)
             )
         } else {
-            "В Design стоит кадр из поля «Кадр», в Animate кадры идут по времени таймлайна.".to_string()
+            "В «Рисовании» стоит кадр из поля «Кадр», в «Анимации» кадры идут по времени таймлайна.".to_string()
         };
         ui.label(RichText::new(hint).size(11.5).color(FAINT));
     }
