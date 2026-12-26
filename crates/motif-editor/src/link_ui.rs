@@ -372,7 +372,10 @@ mod tests {
 
     #[test]
     fn a_game_starts_motif_with_the_link_on() {
-        let args = |a: &[&str]| crate::launch(a.iter().map(|s| s.to_string()));
+        let args = |a: &[&str]| {
+            let l = crate::background::parse(a.iter().map(|s| s.to_string()), None).unwrap();
+            (l.path, l.link)
+        };
         assert_eq!(args(&["--link", "a.msc"]), (Some("a.msc".into()), Some(motif_link::DEFAULT_PORT)));
         assert_eq!(args(&["a.msc", "--link=5000"]), (Some("a.msc".into()), Some(5000)));
     }

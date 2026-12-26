@@ -97,6 +97,8 @@ pub struct App {
     recovery_title: String,
     last_recovery: Instant,
     close_allowed: bool,
+    /// A background run started from the command line: window move and picture.
+    background: Option<crate::background::Run>,
     disk_mtime: Option<SystemTime>,
     pub(crate) scene: Scene,
     pub(crate) errors: Vec<ScriptError>,
@@ -273,7 +275,8 @@ pub struct App {
 
 impl App {
     /// `link`: the port a game asked Motif to listen on when it started it.
-    pub fn new(cc: &eframe::CreationContext<'_>, path: Option<PathBuf>, link: Option<u16>) -> Self {
+    pub fn new(cc: &eframe::CreationContext<'_>, launch: crate::background::Launch) -> Self {
+        let (path, link) = (launch.path.clone(), launch.link);
         let mut app =
             Self::initialize(cc.egui_ctx.clone(), path, crate::pixabridge::Bridge::load(), crate::storage::Recovery::new(crate::storage::recovery_dir()));
         let path = crate::storage::recovery_dir().with_file_name("workspaces.json");
@@ -287,6 +290,13 @@ impl App {
         }
         if let Some(warning) = warning {
             app.status = warning;
+        }
+        if launch.background || launch.desktop.is_some() || launch.shot.is_some() {
+            let run = crate::background::Run::new(launch);
+            if let Some(space) = run.space() {
+                app.set_workspace(space);
+            }
+            app.background = Some(run);
         }
         app
     }
@@ -313,6 +323,7 @@ impl App {
             recovery_title: "Восстановление документов".into(),
             last_recovery: Instant::now(),
             close_allowed: false,
+            background: None,
             web: crate::web_ui::WebState::default(),
             disk_mtime: path.as_ref().and_then(|p| mtime(p)),
             pending_file: None,
@@ -3886,11 +3897,21 @@ pub(crate) fn mtime(p: &std::path::Path) -> Option<SystemTime> {
 impl eframe::App for App {
     fn on_exit(&mut self) {
         self.persist_workspace();
+        if self.background.is_some() && crate::storage::recovery_dir().starts_with(crate::background::state_dir()) {
+            let _ = std::fs::remove_dir_all(crate::background::state_dir());
+        }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         let dt = ctx.input(|i| i.stable_dt);
+        if let Some(run) = &mut self.background
+            && run.frame(&ctx, frame, &self.status)
+        {
+            self.close_allowed = true;
+            self.recovery.clear();
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
         self.frame_ms = self.frame_ms * 0.9 + dt * 1000.0 * 0.1;
         if ctx.input(|i| i.viewport().close_requested()) && !self.close_allowed {
             if self.dirty() {
