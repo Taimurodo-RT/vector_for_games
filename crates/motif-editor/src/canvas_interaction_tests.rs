@@ -494,3 +494,28 @@ fn morph_marks_are_placed_with_two_clicks_and_taken_off_in_the_panel() {
     morph_panel_click(&mut app, done);
     assert!(app.marking.is_none());
 }
+
+#[test]
+fn a_breakdown_keys_the_selected_node_halfway_in_one_undo_step() {
+    let mut app =
+        fixture("artboard \"A\" 200x200\nrect a at 0 0 size 10 10\nrect b at 0 0 size 10 10\nanim Go 2s {\n  a.x 0: 0 | 1: 100\n  b.y 0: 10 | 2: 30\n}\n");
+    app.set_workspace(Workspace::Animate);
+    app.select_anim("Go".into());
+    app.playing = false;
+    app.time = 0.5;
+    app.selected = Some("a".into());
+    app.key_breakdown(0.5);
+    let key = |app: &App, node: &str| {
+        let track = app.current_anim().unwrap().tracks.iter().find(|t| t.node == node).unwrap().clone();
+        track.keys.iter().find(|k| (k.time - 0.5).abs() < 1e-9).map(|k| k.value)
+    };
+    assert_eq!(key(&app, "a"), Some(motif_core::Value::Num(50.0)), "{}", app.src);
+    assert_eq!(key(&app, "b"), None, "only the selected node");
+    assert_eq!(app.undo.len(), 1);
+    // Without a selection, the whole pose.
+    app.selected = None;
+    app.time = 0.25;
+    app.key_breakdown(0.5);
+    assert_eq!(app.undo.len(), 2);
+    assert!(app.src.contains("b.y 0: 10 | 0.25: 20 | 2: 30"), "{}", app.src);
+}

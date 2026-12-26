@@ -108,6 +108,7 @@ impl App {
                 }
             }
         });
+        self.breakdown_row(ui);
         if self.play_needs_record && self.has_draft_pose() {
             ui.horizontal_wrapped(|ui| {
                 if ui.button("Записать и ▶").clicked() {
