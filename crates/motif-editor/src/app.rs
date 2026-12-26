@@ -1738,6 +1738,33 @@ impl App {
         };
     }
 
+    /// The open board's clips baked for ReyVec: what the engine draws without Motif's rig.
+    fn export_reyvec_clips(&mut self) {
+        let boards = match self.export_boards() {
+            Ok(boards) => boards,
+            Err(e) => {
+                self.status = format!("Клипы не сохранены: {e}");
+                return;
+            }
+        };
+        // All boards when «все холсты» is on, else just the open one.
+        let pick = if boards.len() > 1 { self.boards.active } else { 0 };
+        let Some((_, doc)) = boards.get(pick) else { return };
+        if doc.animations.is_empty() {
+            self.status = "Клипов нет: на холсте нет ни одной анимации".into();
+            return;
+        }
+        let (file, warnings) = motif_script::reyvec_clips(doc, motif_script::REYVEC_CLIPS_FPS);
+        let name = format!("{}.reyvec-clips.json", self.file_stem());
+        let Some(path) = rfd::FileDialog::new().add_filter("JSON", &["json"]).set_file_name(&name).save_file() else { return };
+        let what = format!("Клипов: {}, деталей: {}", file.clips.len(), file.parts.len());
+        self.status = match std::fs::write(&path, file.to_json()) {
+            Ok(()) if warnings.is_empty() => format!("{what}, сохранено {}", path.display()),
+            Ok(()) => format!("{what}, сохранено {}. Внимание: {}", path.display(), warnings.join("; ")),
+            Err(e) => format!("Не удалось сохранить клипы: {e}"),
+        };
+    }
+
     fn load_palette(&mut self) {
         let Some(path) = rfd::FileDialog::new().add_filter("Палитра JASC", &["pal"]).pick_file() else { return };
         match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| parse_jasc(&t)) {
@@ -3164,6 +3191,12 @@ impl App {
                     .clicked()
                 {
                     self.export_reyvec_morph();
+                }
+                if theme::button(ui, "Клипы персонажа для ReyVec…", ButtonKind::Normal)
+                    .on_hover_text("Все анимации открытого холста, запечённые в детали и их движение по кадрам: кости, IK, сетки и физика уже посчитаны (формат reyvec-clips)")
+                    .clicked()
+                {
+                    self.export_reyvec_clips();
                 }
                 ui.add_space(6.0);
                 theme::rule(ui);
