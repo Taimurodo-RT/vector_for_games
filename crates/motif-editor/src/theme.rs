@@ -450,6 +450,15 @@ pub struct FieldOut {
     pub diamond: bool,
 }
 
+/// What a typed number field means: a number or a sum such as `120+16`, `(480-64)/2`, `30%7`;
+/// a comma works as the decimal point. A leading `*` or `/` changes the current value (`*2`,
+/// `/3`). Anything else, or a result that is not a finite number, keeps the old value.
+pub fn field_expr(text: &str, current: f64) -> Option<f64> {
+    let text = text.trim().replace(',', ".");
+    let text = if text.starts_with(['*', '/']) { format!("({current}){text}") } else { text };
+    motif_script::eval_expr(&text, &|_| None).ok().filter(|v| v.is_finite())
+}
+
 /// A numeric field in a sunken box with an inline label and an optional key diamond:
 /// `[X  150         ◇]`. Dragging the label or the number scrubs the value.
 #[allow(clippy::too_many_arguments)]
@@ -477,7 +486,8 @@ pub fn num_field(
             .speed(speed)
             .range(range.clone())
             .max_decimals(decimals)
-            .custom_formatter(move |n, _| motif_script::fmt_num_with(n, decimals)),
+            .custom_formatter(move |n, _| motif_script::fmt_num_with(n, decimals))
+            .custom_parser(move |text| field_expr(text, value)),
     );
     let focused = resp.has_focus();
     ui.painter().rect_stroke(rect, 6.0, Stroke::new(1.0, if focused { SEL } else { border }), StrokeKind::Inside);
@@ -522,4 +532,22 @@ pub fn color_popup(resp: &Response) -> egui::Popup<'_> {
         .align(egui::RectAlign::LEFT_START)
         .align_alternatives(&[])
         .gap(8.0)
+}
+
+#[cfg(test)]
+mod field_expr_tests {
+    use super::field_expr;
+
+    #[test]
+    fn a_number_field_takes_sums_and_relative_changes() {
+        assert_eq!(field_expr("120+16", 0.0), Some(136.0));
+        assert_eq!(field_expr(" (480-64)/2 ", 0.0), Some(208.0));
+        assert_eq!(field_expr("12,5", 0.0), Some(12.5));
+        assert_eq!(field_expr("-40", 7.0), Some(-40.0));
+        assert_eq!(field_expr("*2", 75.0), Some(150.0));
+        assert_eq!(field_expr("/4", -20.0), Some(-5.0));
+        assert_eq!(field_expr("1/0", 5.0), None);
+        assert_eq!(field_expr("abc", 5.0), None);
+        assert_eq!(field_expr("", 5.0), None);
+    }
 }
