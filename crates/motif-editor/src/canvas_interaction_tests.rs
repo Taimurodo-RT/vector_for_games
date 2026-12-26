@@ -494,3 +494,21 @@ fn morph_marks_are_placed_with_two_clicks_and_taken_off_in_the_panel() {
     morph_panel_click(&mut app, done);
     assert!(app.marking.is_none());
 }
+
+#[test]
+fn a_copied_pose_pastes_later_with_the_legs_swapped_in_one_undo_step() {
+    let mut app = fixture(
+        "artboard \"A\" 200x200\nrect leg_front at 0 0 size 4 10\nrect leg_back at 0 0 size 4 10\nanim Walk 1s {\n  leg_front.rot 0: 30 | 1: 30\n  leg_back.rot 0: -30 | 1: -30\n}\n",
+    );
+    app.set_workspace(Workspace::Animate);
+    app.select_anim("Walk".into());
+    app.playing = false;
+    app.time = 0.0;
+    app.copy_pose();
+    assert_eq!(app.pose_clip.as_ref().map(|c| c.values.len()), Some(2));
+    app.time = 0.5;
+    app.paste_pose(true);
+    assert!(app.src.contains("leg_front.rot 0: 30 | 0.5: -30 | 1: 30"), "{}", app.src);
+    assert!(app.src.contains("leg_back.rot 0: -30 | 0.5: 30 | 1: -30"), "{}", app.src);
+    assert_eq!(app.undo.len(), 1);
+}
