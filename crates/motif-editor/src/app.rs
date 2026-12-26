@@ -236,6 +236,10 @@ pub struct App {
     show_export: bool,
     /// The «Для игры» window: what the game binds to.
     pub(crate) show_game: bool,
+    /// The «Проблемы» window: script errors and what the game would get wrong.
+    pub(crate) show_problems: bool,
+    /// Where the script cursor goes on the next frame, in characters: set by a click in «Проблемы».
+    pub(crate) script_jump: Option<usize>,
     /// A file action waiting for an answer about unsaved changes.
     pending_file: Option<FileAction>,
     /// A removal of objects of a symbol waiting for an answer about what refers to them.
@@ -392,6 +396,8 @@ impl App {
             curve_drag: None,
             show_export: false,
             show_game: false,
+            show_problems: false,
+            script_jump: None,
             show_help: false,
             show_syntax: false,
             space_used_for_pan: false,
@@ -1830,6 +1836,7 @@ impl App {
         if theme::button(&mut rui, "Экспорт", ButtonKind::Primary).clicked() {
             self.show_export = !self.show_export;
         }
+        self.problems_button(&mut rui);
         let game_kind = if self.show_game { ButtonKind::On } else { ButtonKind::Normal };
         if theme::button(&mut rui, "Для игры", game_kind)
             .on_hover_text("Всё, к чему привязывается игра: анимации, события с данными, входы и состояния, точки и области — и что может сломаться")
@@ -2136,7 +2143,7 @@ impl App {
                 let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, _wrap: f32| {
                     ui.painter().layout_job(crate::highlight::highlight(text.as_str(), &error_lines, selected_span))
                 };
-                let out = egui::TextEdit::multiline(&mut self.src)
+                let mut out = egui::TextEdit::multiline(&mut self.src)
                     .code_editor()
                     .frame(egui::Frame::NONE)
                     .margin(egui::Margin::symmetric(12, 10))
@@ -2145,6 +2152,15 @@ impl App {
                     .lock_focus(true)
                     .layouter(&mut layouter)
                     .show(ui);
+                // A click in «Проблемы»: the cursor to the place, the line into view.
+                if let Some(at) = self.script_jump.take() {
+                    let cursor = egui::text::CCursor::new(at);
+                    out.state.cursor.set_char_range(Some(egui::text::CCursorRange::one(cursor)));
+                    out.state.clone().store(ui.ctx(), out.response.id);
+                    out.response.request_focus();
+                    let caret = out.galley.pos_from_cursor(cursor).translate(out.galley_pos.to_vec2());
+                    ui.scroll_to_rect(caret.expand(24.0), Some(egui::Align::Center));
+                }
                 if out.response.changed() {
                     let after = std::mem::replace(&mut self.src, before);
                     self.checkpoint("text");
@@ -3426,6 +3442,7 @@ impl App {
                     ("Ctrl+N", "Новое: пустая сцена, UI-набор или шаблон экрана игры"),
                     ("Ctrl+E", "Свернуть или развернуть скрипт"),
                     ("F1", "Шпаргалка по синтаксису скрипта"),
+                    ("F8", "Проблемы: ошибки скрипта и предупреждения для игры"),
                 ];
                 egui::Grid::new("keys").num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
                     for (k, what) in rows {
@@ -3481,6 +3498,9 @@ impl App {
         }
         if i.key_pressed(Key::F1) {
             self.show_syntax = !self.show_syntax;
+        }
+        if i.key_pressed(Key::F8) {
+            self.show_problems = !self.show_problems;
         }
         // Keep global file commands, but let floating controls own Esc and property shortcuts.
         if typing || self.floating.is_some() || self.html_import.open {
@@ -3947,6 +3967,7 @@ impl eframe::App for App {
         egui::CentralPanel::no_frame().show(ui, |ui| self.canvas_ui(ui, Some(frame)));
         self.export_window(&ctx);
         self.game_window(&ctx);
+        self.problems_window(&ctx);
         self.web_window(&ctx);
         self.help_window(&ctx);
         self.unsaved_window(&ctx);

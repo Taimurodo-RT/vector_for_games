@@ -45,6 +45,7 @@ mod pivot_ui;
 mod pixabridge;
 mod point_frame;
 mod preview;
+mod problems;
 mod psd;
 mod repeat_ui;
 mod rope_ui;
