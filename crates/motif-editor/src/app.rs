@@ -230,6 +230,8 @@ pub struct App {
     pub(crate) anim_name: String,
     /// The timeline shows value curves instead of key lanes.
     pub(crate) curves: bool,
+    /// The graph shows how fast each value changes instead of the value itself.
+    pub(crate) graph_speed: bool,
     /// The property whose curve is edited in the graph.
     pub(crate) curve_focus: Option<(String, Prop)>,
     pub(crate) curve_drag: Option<crate::timeline::CurveDrag>,
@@ -388,6 +390,7 @@ impl App {
             event_data: Vec::new(),
             anim_name: String::new(),
             curves: false,
+            graph_speed: false,
             curve_focus: None,
             curve_drag: None,
             show_export: false,

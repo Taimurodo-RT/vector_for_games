@@ -2,6 +2,7 @@
 //! Laid out like the prototype: a 172 px names column and lanes with a ruler and a red playhead.
 
 use crate::app::{App, FPS, KeyDrag, KeyRef};
+use crate::graph_tools::{speed_at, speed_range};
 use crate::machine_ui::vsep;
 use crate::theme::{self, ACCENT, ButtonKind, DANGER, FAINT, FG, Icon, LINE, MUTED, PANEL, PANEL_2, RAISE, SEL};
 use egui::text::{LayoutJob, TextFormat};
@@ -208,6 +209,9 @@ impl App {
             self.curve_drag = None;
             self.key_marquee = None;
         }
+        if self.curves {
+            self.graph_bar(&mut right, anim);
+        }
         let left_end = right.min_rect().left() - 8.0;
         ui.set_clip_rect(ui.clip_rect().intersect(Rect::from_x_y_ranges(rest.left()..=left_end, rest.y_range())));
         vsep(ui);
@@ -274,6 +278,33 @@ impl App {
             let out = set_anim_duration(&self.src, &self.scene, &anim.name, (d * 100.0).round() / 100.0);
             self.apply("anim-duration", out);
         }
+    }
+
+    /// What the graph shows (value or speed) and the handle shapes for the picked keys. Laid out
+    /// right to left, next to «Ключи / Графики».
+    fn graph_bar(&mut self, ui: &mut Ui, anim: &Animation) {
+        if let Some(i) = theme::segmented(ui, &["Значение", "Скорость"], usize::from(self.graph_speed), false) {
+            self.graph_speed = i == 1;
+            self.curve_drag = None;
+        }
+        let picked = self.anim.as_deref() == Some(anim.name.as_str()) && !self.sel_keys.is_empty();
+        ui.add_enabled_ui(picked && !self.graph_speed, |ui| {
+            ui.menu_button("Ручки", |ui| {
+                for shape in crate::graph_tools::HandleShape::ALL {
+                    if ui.button(shape.label()).on_hover_text(shape.hint()).clicked() {
+                        self.shape_handles(shape);
+                        ui.close();
+                    }
+                }
+            })
+            .response
+            .on_hover_text("Форма ручек выбранных ключей: Авто, Плоско, Плавно")
+            .on_disabled_hover_text(if self.graph_speed {
+                "Ручки правятся на графике значений"
+            } else {
+                "Выберите ключи на графике"
+            });
+        });
     }
 
     /// The curve of the picked keys: a list of curves and a preview that opens the curve editor.
@@ -1473,14 +1504,25 @@ impl App {
                 focused = Some((index, preview));
                 continue;
             }
-            let (lo, hi) = value_range(&preview, anim.duration);
-            let vs = VScale { top: plot.top(), bottom: plot.bottom(), lo, hi };
-            paint_curve(&painter, &preview, scale, vs, plot, Stroke::new(1.2, curve_color(index).gamma_multiply(0.35)));
+            let stroke = Stroke::new(1.2, curve_color(index).gamma_multiply(0.35));
+            if self.graph_speed {
+                let (lo, hi) = speed_range(&preview, anim.duration);
+                let vs = VScale { top: plot.top(), bottom: plot.bottom(), lo, hi };
+                paint_samples(&painter, scale, vs, plot, stroke, |t| speed_at(&preview, t, anim.duration));
+            } else {
+                let (lo, hi) = value_range(&preview, anim.duration);
+                let vs = VScale { top: plot.top(), bottom: plot.bottom(), lo, hi };
+                paint_curve(&painter, &preview, scale, vs, plot, stroke);
+            }
         }
         let Some((index, track)) = focused else {
             painter.text(area.center(), Align2::CENTER_CENTER, "Цветам и заливкам графики не нужны: у них нет числа", theme::ui_font(12.0), FAINT);
             return;
         };
+        if self.graph_speed {
+            self.speed_graph(ui, &painter, area, plot, &track, index, anim, scale, marks);
+            return;
+        }
         let (node, prop) = (track.node.clone(), track.prop);
         let range = match &self.curve_drag {
             Some(d) if d.node == node && d.prop == prop => d.range,
@@ -1627,6 +1669,67 @@ impl App {
         }
     }
 
+    /// The focused property as its speed over time: how many units a second the value changes.
+    /// Flat stretches show where the motion is even, peaks where it is fastest, and a sharp jump
+    /// at a key shows a kink the eye catches. Keys can be picked here; they are moved and their
+    /// handles shaped on the value graph.
+    #[allow(clippy::too_many_arguments)]
+    fn speed_graph(
+        &mut self,
+        ui: &mut Ui,
+        painter: &egui::Painter,
+        area: Rect,
+        plot: Rect,
+        track: &motif_core::Track,
+        index: usize,
+        anim: &Animation,
+        scale: Scale,
+        marks: &mut Vec<(Pos2, Vec<KeyRef>)>,
+    ) {
+        let animate = self.anim.as_deref() == Some(anim.name.as_str());
+        let (lo, hi) = speed_range(track, anim.duration);
+        let vs = VScale { top: plot.top(), bottom: plot.bottom(), lo, hi };
+        let color = curve_color(index);
+        let decimals = value_decimals(hi - lo);
+        for i in 0..=4 {
+            let v = lo + (hi - lo) * i as f64 / 4.0;
+            let y = vs.y(v);
+            painter.line_segment([pos2(area.left(), y), pos2(area.right(), y)], Stroke::new(1.0, theme::mix(LINE, PANEL, 0.6)));
+            painter.text(pos2(area.left() + 4.0, y - 2.0), Align2::LEFT_BOTTOM, format!("{}/с", theme_num(round_to(v, decimals))), theme::mono(10.0), FAINT);
+        }
+        let zero = vs.y(0.0);
+        painter.line_segment([pos2(area.left(), zero), pos2(area.right(), zero)], Stroke::new(1.0, MUTED));
+        paint_samples(painter, scale, vs, plot, Stroke::new(2.0, color), |t| speed_at(track, t, anim.duration));
+        painter.text(
+            pos2(area.right() - 8.0, area.top() + 4.0),
+            Align2::RIGHT_TOP,
+            format!("{} · {} · скорость", track.node, prop_label(track.prop)),
+            theme::ui_font(11.5),
+            color,
+        );
+        for (i, k) in track.keys.iter().enumerate() {
+            let Some(s) = speed_at(track, k.time, anim.duration) else { continue };
+            let c = pos2(scale.x(k.time), vs.y(s).clamp(plot.top(), plot.bottom()));
+            let me = KeyRef { node: track.node.clone(), prop: track.prop, time: k.time };
+            let picked = animate && self.is_key_picked(&me);
+            marks.push((c, vec![me.clone()]));
+            theme::diamond(painter, c, 5.0, if picked { FG } else { color }, Stroke::new(1.5, if picked { FG } else { color }));
+            let resp = ui.interact(Rect::from_center_size(c, vec2(14.0, 14.0)), ui.scope_id().with(("speed-key", i)), Sense::click());
+            let resp = resp.on_hover_text(format!("{} с · {}/с", fmt_num(k.time), theme_num(round_to(s, decimals))));
+            if resp.clicked() {
+                self.ensure_anim(&anim.name);
+                let shift = ui.input(|i| i.modifiers.shift);
+                if shift && picked {
+                    self.sel_keys.retain(|x| !same_key(x, &me));
+                } else {
+                    self.pick_keys(std::slice::from_ref(&me), shift);
+                }
+                self.time = k.time;
+                self.playing = false;
+            }
+        }
+    }
+
     /// Writes keys moved in the graph: their new times and values.
     #[allow(clippy::too_many_arguments)]
     fn commit_curve_keys(&mut self, anim: &Animation, node: &str, prop: Prop, times: &[f64], dt: f64, dv: f64, decimals: i32) {
@@ -1665,13 +1768,12 @@ fn theme_num(v: f64) -> String {
     motif_script::fmt_num_with(v, 3)
 }
 
-/// Draws a track's value over the whole timeline, sampling every two pixels.
-fn paint_curve(p: &egui::Painter, track: &motif_core::Track, scale: Scale, vs: VScale, plot: Rect, stroke: Stroke) {
+/// Draws `f(t)` over the whole timeline, sampling every two pixels.
+fn paint_samples(p: &egui::Painter, scale: Scale, vs: VScale, plot: Rect, stroke: Stroke, f: impl Fn(f64) -> Option<f64>) {
     let mut pts = Vec::new();
     let mut x = scale.x0;
     while x <= scale.x1 + 0.5 {
-        let t = scale.t_raw(x).clamp(0.0, scale.dur);
-        if let Some(v) = track.sample(t).and_then(|v| v.as_num()) {
+        if let Some(v) = f(scale.t_raw(x).clamp(0.0, scale.dur)) {
             pts.push(pos2(x, vs.y(v).clamp(plot.top() - 12.0, plot.bottom() + 12.0)));
         }
         x += 2.0;
@@ -1679,6 +1781,11 @@ fn paint_curve(p: &egui::Painter, track: &motif_core::Track, scale: Scale, vs: V
     if pts.len() > 1 {
         p.add(Shape::line(pts, stroke));
     }
+}
+
+/// Draws a track's value over the whole timeline, sampling every two pixels.
+fn paint_curve(p: &egui::Painter, track: &motif_core::Track, scale: Scale, vs: VScale, plot: Rect, stroke: Stroke) {
+    paint_samples(p, scale, vs, plot, stroke, |t| track.sample(t).and_then(|v| v.as_num()));
 }
 
 /// An event value as it is shown and edited.
