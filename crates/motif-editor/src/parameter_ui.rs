@@ -18,7 +18,10 @@ impl App {
             };
             ui.strong(label);
             if self.key_time().is_some() || self.workspace() == Workspace::Animate {
-                self.pose_actions(ui);
+                // The timeline has the same row on top; show it here only while the timeline is hidden.
+                if !self.panels.layout().shown(crate::workspace::Panel::Timeline) {
+                    self.pose_actions(ui);
+                }
                 if self.anim.is_none() && ui.button("Создать клип").clicked() {
                     self.create_animation();
                 }

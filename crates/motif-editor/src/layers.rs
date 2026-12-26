@@ -183,20 +183,17 @@ impl App {
                     Icon::Artboard,
                     if active { ACCENT } else { MUTED },
                 );
-                ui.painter().text(
-                    pos2(r.left() + 32.0, r.center().y),
-                    Align2::LEFT_CENTER,
-                    name,
-                    if active { theme::semibold(13.0) } else { theme::ui_font(13.0) },
-                    color,
-                );
-                ui.painter().text(
+                let size_rect = ui.painter().text(
                     pos2(r.right() - 10.0, r.center().y),
                     Align2::RIGHT_CENTER,
                     format!("{}×{}", fmt_num(size.0), fmt_num(size.1)),
                     theme::mono(11.0),
                     FAINT,
                 );
+                let room = size_rect.left() - 8.0 - (r.left() + 32.0);
+                let font = if active { theme::semibold(13.0) } else { theme::ui_font(13.0) };
+                let cut = paint_fitted(ui, pos2(r.left() + 32.0, r.center().y), name, font, color, room);
+                let resp = if cut { resp.on_hover_text(name.as_str()) } else { resp };
                 if resp.clicked() {
                     action = Some(Action::Board(k));
                 }
@@ -284,16 +281,9 @@ impl App {
                         }
                         self.layers.renaming = None;
                     }
-                } else {
-                    ui.painter().text(
-                        pos2(x + 6.0, r.center().y),
-                        Align2::LEFT_CENTER,
-                        n.display_name(),
-                        theme::ui_font(13.0),
-                        if sel { FG } else { FG.gamma_multiply(dim) },
-                    );
                 }
-                // Tags on the right: the lock, then what the layer is.
+                // Tags on the right: the lock, then what the layer is. They are drawn first, so
+                // a long name stops before them instead of running under them.
                 let mut right = r.right() - 10.0;
                 if doc.is_locked(i) {
                     let own = n.locked;
@@ -311,13 +301,17 @@ impl App {
                     (true, ..) => Some(("маска", ACCENT)),
                     (false, Some(inst), ..) => Some((inst.symbol.as_str(), ACCENT)),
                     (false, None, Some(sym), _) => Some((sym, FAINT)),
-                    (false, None, None, true) => Some(("for", FAINT)),
+                    (false, None, None, true) => Some(("цикл", FAINT)),
                     _ => None,
                 };
                 if let Some((tag, color)) = tag
                     && !editing
                 {
-                    ui.painter().text(pos2(right, r.center().y), Align2::RIGHT_CENTER, tag, theme::mono(10.5), color);
+                    right = ui.painter().text(pos2(right, r.center().y), Align2::RIGHT_CENTER, tag, theme::mono(10.5), color).left() - 6.0;
+                }
+                if !editing {
+                    let color = if sel { FG } else { FG.gamma_multiply(dim) };
+                    paint_fitted(ui, pos2(x + 6.0, r.center().y), n.display_name(), theme::ui_font(13.0), color, right - (x + 6.0));
                 }
 
                 if resp.drag_started() && !editing {
@@ -570,6 +564,18 @@ fn drop_target(doc: &motif_core::Document, rows: &[(usize, Rect)], p: Pos2, fold
     Some((i, place, r))
 }
 
+/// Draws one line of text from `pos` (left edge, vertical centre) and cuts it with «…» when it
+/// is wider than `room`. Returns whether the text was cut, so the caller can show it in full on hover.
+fn paint_fitted(ui: &egui::Ui, pos: Pos2, text: &str, font: egui::FontId, color: egui::Color32, room: f32) -> bool {
+    let mut job = egui::text::LayoutJob::simple_singleline(text.to_owned(), font, color);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(room.max(12.0));
+    let galley = ui.painter().layout_job(job);
+    let cut = galley.elided;
+    let top = pos.y - galley.size().y / 2.0;
+    ui.painter().galley(pos2(pos.x, top), galley, color);
+    cut
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -579,6 +585,20 @@ mod tests {
     }
     fn ids(doc: &motif_core::Document, indices: Vec<usize>) -> Vec<String> {
         indices.iter().map(|&i| doc.nodes[i].id.clone()).collect()
+    }
+    #[test]
+    fn a_long_name_is_cut_before_the_tag_and_a_short_one_is_not() {
+        let ctx = egui::Context::default();
+        let mut cuts = Vec::new();
+        let out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let font = theme::ui_font(13.0);
+            cuts.push(paint_fitted(ui, pos2(0.0, 10.0), "Очень длинное имя монтажного стола персонажа", font.clone(), FG, 80.0));
+            cuts.push(paint_fitted(ui, pos2(0.0, 30.0), "Герой", font, FG, 80.0));
+        });
+        let widest = out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.size().x) } else { None }).fold(0.0, f32::max);
+        out.drop_without_applying_deltas();
+        assert_eq!(cuts, [true, false]);
+        assert!(widest <= 80.5, "the cut name is {widest} px wide");
     }
     #[test]
     fn search_reveals_matches_inside_folded_groups_without_changing_folding() {
