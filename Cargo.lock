@@ -1583,10 +1583,12 @@ dependencies = [
  "motif-render",
  "motif-script",
  "motif-web",
+ "raw-window-handle",
  "rfd",
  "serde",
  "serde_json",
  "tiny-skia",
+ "windows",
 ]
 
 [[package]]

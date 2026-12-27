@@ -107,7 +107,18 @@ impl Record {
     }
 }
 
+static STATE_ROOT: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// Keeps this window's settings and recovery copies under `root` instead of the user's folder.
+/// Background runs use it, so they never touch the user's documents or layout.
+pub fn set_state_root(root: PathBuf) {
+    let _ = STATE_ROOT.set(root);
+}
+
 pub fn recovery_dir() -> PathBuf {
+    if let Some(root) = STATE_ROOT.get() {
+        return root.join("Motif/recovery");
+    }
     std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("XDG_STATE_HOME").map(PathBuf::from))
