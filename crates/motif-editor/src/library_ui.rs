@@ -96,7 +96,7 @@ pub const TEMPLATES: [Template; 17] = [
     Template {
         name: "Герой платформера",
         group: 6,
-        about: "В стиле Марио: пропорции, палитра, кепка, перчатки и готовые движения",
+        about: "Свой герой: пропорции, палитра, шапка, куртка, перчатки и готовые движения",
         src: include_str!("../../../examples/character-platformer.msc"),
     },
     Template {
