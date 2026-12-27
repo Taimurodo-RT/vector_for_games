@@ -572,7 +572,7 @@ impl App {
 
     /// «···» by the animation picker: rename, copy, a reversed copy, delete.
     fn anim_menu(&mut self, ui: &mut Ui, anim: &Animation) {
-        let resp = theme::button(ui, "···", ButtonKind::Normal).on_hover_text("Анимация: переименовать, копировать, обратная копия, удалить");
+        let resp = theme::button(ui, "···", ButtonKind::Normal).on_hover_text("Анимация: переименовать, копировать, обратная копия, замкнуть цикл, удалить");
         if resp.clicked() {
             self.anim_name = anim.name.clone();
         }
@@ -603,6 +603,16 @@ impl App {
             {
                 done = motif_script::reverse_anim(&self.src, &self.scene, &anim.name)
                     .map(|(out, copy)| Ok((out, copy.clone(), format!("«{copy}» играет «{}» задом наперёд, кривые отражены", anim.name))));
+                ui.close();
+            }
+            let open = crate::cycle::loop_keys(anim).len();
+            if ui
+                .add_enabled(open > 0, egui::Button::new("Замкнуть цикл"))
+                .on_hover_text("Конец клипа = начало: каждая дорожка с ключом в 0 получает в конце ключ того же значения, и на стыке повтора поза не прыгает")
+                .on_disabled_hover_text("Все дорожки уже кончаются позой начала")
+                .clicked()
+            {
+                self.close_loop(&anim.name);
                 ui.close();
             }
             ui.separator();

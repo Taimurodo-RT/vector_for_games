@@ -494,3 +494,14 @@ fn morph_marks_are_placed_with_two_clicks_and_taken_off_in_the_panel() {
     morph_panel_click(&mut app, done);
     assert!(app.marking.is_none());
 }
+
+#[test]
+fn closing_a_loop_ends_each_track_on_its_first_pose_in_one_undo_step() {
+    let mut app = fixture("artboard \"A\" 200x200\nrect a at 0 0 size 10 10\nanim Go 1s loop {\n  a.x 0: 0 | 0.5: 40\n  a.y 0: 5 | 1: 9\n}\n");
+    app.close_loop("Go");
+    assert!(app.src.contains("a.x 0: 0 | 0.5: 40 | 1: 0"), "{}", app.src);
+    assert!(app.src.contains("a.y 0: 5 | 1: 5"), "{}", app.src);
+    assert_eq!(app.undo.len(), 1);
+    app.close_loop("Go");
+    assert_eq!(app.undo.len(), 1, "a closed loop is left alone");
+}

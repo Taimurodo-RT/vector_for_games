@@ -14,6 +14,7 @@ mod character_ui;
 mod check_ui;
 mod combine_ui;
 mod compound;
+mod cycle;
 mod field_ui;
 mod game_panel;
 mod game_ui;
