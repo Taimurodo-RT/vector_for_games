@@ -723,6 +723,7 @@ mod tests {
             states: vec![motif_core::State::plays("Idle", "Idle")],
             transitions: Vec::new(),
             any_pos: None,
+            layer: None,
         };
         write_godot(&dir, "hero", &sheet, Some(&m), false).unwrap();
         let tscn = std::fs::read_to_string(dir.join("hero.tscn")).unwrap();
@@ -787,6 +788,7 @@ mod tests {
                 motif_core::Transition { from: Some(1), to: 0, conds: Vec::new(), at_end: true, blend: 0.2 },
             ],
             any_pos: None,
+            layer: None,
         };
         doc.machines.push(src_machine.clone());
         let sheet = bake_sheet(&doc, &GodotExport { fps: 4.0, ..GodotExport::default() }).unwrap();

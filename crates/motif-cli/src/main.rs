@@ -465,7 +465,14 @@ fn run() -> Result<(), String> {
                 for m in &doc.machines {
                     let inputs: Vec<&str> = m.inputs.iter().map(|i| i.name.as_str()).collect();
                     let mouse = if m.listeners.is_empty() { String::new() } else { format!(", связей с мышью {}", m.listeners.len()) };
-                    println!("  машина {} — состояний {}, переходов {}, входы: {}{mouse}", m.name, m.states.len(), m.transitions.len(), inputs.join(", "));
+                    let layer = m.layer.as_ref().map_or(String::new(), |b| format!(", слой поверх {b}"));
+                    println!(
+                        "  машина {}{layer} — состояний {}, переходов {}, входы: {}{mouse}",
+                        m.name,
+                        m.states.len(),
+                        m.transitions.len(),
+                        inputs.join(", ")
+                    );
                 }
             }
         }

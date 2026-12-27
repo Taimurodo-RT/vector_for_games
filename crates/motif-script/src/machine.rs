@@ -71,9 +71,32 @@ pub fn fmt_transition(m: &Machine, t: &Transition) -> String {
     out
 }
 
+/// The first line of a machine block, with its brace.
+pub fn fmt_machine_head(m: &Machine) -> String {
+    match &m.layer {
+        Some(base) => format!("machine {} layer {base} {{", m.name),
+        None => format!("machine {} {{", m.name),
+    }
+}
+
+/// Returns the script with machine `name` playing on top of machine `base` (`None`: on its own).
+/// `None` when there is no such machine or `base` is not a machine that is not a layer itself.
+pub fn set_machine_layer(src: &str, scene: &Scene, name: &str, base: Option<&str>) -> Option<String> {
+    let m = scene.doc.machine(name)?;
+    if let Some(b) = base
+        && (b == name || scene.doc.machine(b)?.layer.is_some() || !scene.doc.layers_of(name).is_empty())
+    {
+        return None;
+    }
+    let site = scene.machines.get(name)?;
+    let open = site.span.start + src[site.span.start..site.close].find('{')?;
+    let head = fmt_machine_head(&Machine { layer: base.map(str::to_string), ..m.clone() });
+    Some(splice(src, Span::new(site.span.start, open + 1), &head))
+}
+
 /// The whole `machine` block, for a new machine.
 pub fn fmt_machine(m: &Machine) -> String {
-    let mut out = format!("machine {} {{\n", m.name);
+    let mut out = format!("{}\n", fmt_machine_head(m));
     for i in &m.inputs {
         out += &format!("  {}\n", fmt_input(i));
     }
@@ -105,7 +128,7 @@ pub fn add_machine(src: &str, scene: &Scene) -> (String, String) {
     let name = free_name("Machine", |n| scene.doc.machine(n).is_some());
     let states =
         scene.doc.animations.iter().enumerate().map(|(i, a)| State { pos: Some((40.0 + 180.0 * i as f64, 80.0)), ..State::plays(&a.name, &a.name) }).collect();
-    let m = Machine { name: name.clone(), inputs: Vec::new(), listeners: Vec::new(), states, transitions: Vec::new(), any_pos: None };
+    let m = Machine { name: name.clone(), inputs: Vec::new(), listeners: Vec::new(), states, transitions: Vec::new(), any_pos: None, layer: None };
     let mut out = src.trim_end().to_string();
     out += if out.is_empty() { "" } else { "\n\n" };
     out += &fmt_machine(&m);

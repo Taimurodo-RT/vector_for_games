@@ -195,6 +195,7 @@ mod tests {
             states: vec![st("Idle"), st("Walk")],
             transitions: Vec::new(),
             any_pos: None,
+            layer: None,
         };
         let anims = |k: usize| m.facing(&doc, k).states.iter().map(|s| s.anim.clone()).collect::<Vec<_>>();
         assert_eq!(anims(4), ["Idle", "Walk_up"]);

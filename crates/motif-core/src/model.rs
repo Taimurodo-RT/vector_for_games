@@ -1279,6 +1279,11 @@ impl Document {
     pub fn machine(&self, name: &str) -> Option<&crate::Machine> {
         self.machines.iter().find(|m| m.name == name)
     }
+
+    /// The machines that play on top of machine `name` (`machine Arms layer Hero`), in order.
+    pub fn layers_of(&self, name: &str) -> Vec<&crate::Machine> {
+        self.machines.iter().filter(|m| m.layer.as_deref() == Some(name)).collect()
+    }
 }
 
 /// What of `path` has an inside, and whether a piece of it is open. With `close_open`, the open

@@ -154,6 +154,7 @@ mod tests {
                 Transition { from: None, to: 2, conds: vec![Cond { input: "jump".into(), op: CondOp::Is, value: 0.0 }], at_end: false, blend: 0.0 },
             ],
             any_pos: None,
+            layer: None,
         };
         (m, doc)
     }

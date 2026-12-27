@@ -1,0 +1,99 @@
+{
+  "contract": 4,
+  "boards": [
+    {
+      "name": "Капля",
+      "width": 480.0,
+      "height": 320.0,
+      "animations": [
+        {
+          "name": "Idle",
+          "duration": 1.6,
+          "loop": true,
+          "events": []
+        },
+        {
+          "name": "Run",
+          "duration": 0.8,
+          "loop": true,
+          "events": []
+        },
+        {
+          "name": "Rest",
+          "duration": 0.1,
+          "loop": true,
+          "events": []
+        },
+        {
+          "name": "Wave",
+          "duration": 1.2,
+          "loop": false,
+          "events": [
+            {
+              "name": "wave",
+              "time": 0.2
+            }
+          ]
+        }
+      ],
+      "machines": [
+        {
+          "name": "Hero",
+          "inputs": [
+            {
+              "name": "speed",
+              "kind": "number",
+              "default": 0.0
+            },
+            {
+              "name": "wave",
+              "kind": "trigger",
+              "default": 0.0
+            }
+          ],
+          "states": [
+            {
+              "name": "Idle",
+              "animation": "Idle"
+            },
+            {
+              "name": "Run",
+              "animation": "Run"
+            }
+          ],
+          "pointer": []
+        },
+        {
+          "name": "Arms",
+          "inputs": [
+            {
+              "name": "wave",
+              "kind": "trigger",
+              "default": 0.0
+            }
+          ],
+          "states": [
+            {
+              "name": "Rest",
+              "animation": "Rest"
+            },
+            {
+              "name": "Wave",
+              "animation": "Wave"
+            }
+          ],
+          "pointer": [],
+          "layer": "Hero"
+        }
+      ],
+      "parameters": [],
+      "events": [
+        {
+          "name": "wave"
+        }
+      ],
+      "sockets": [],
+      "areas": []
+    }
+  ]
+}
