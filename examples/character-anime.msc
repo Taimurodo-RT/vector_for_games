@@ -16,6 +16,9 @@ parameter blink "Моргание" range 0 1 default 0 value 0 id=wrdc
 parameter mouth "Рот: улыбка / речь" range -1 1 default 0 value 0 id=tdxg
 parameter mood "Брови" range -1 1 default 0 value 0 id=bq2x
 joystick face_pad "Лицо" x turn y mood
+parameter sway "Волосы: раскачка" range -1 1 default 0 value 0
+// Пряди и серьга отстают от поворота лица, перехлёстывают и успокаиваются.
+physics sway from turn spring 1.6 0.2 gain -3
 ellipse backdrop at 320 316 size 462 490 fill #e5e0f4
 ellipse halo at 320 300 size 400 420 fill #eeeafa
 ellipse ground at 320 646 size 334 24 fill #d9d3e8
@@ -99,12 +102,12 @@ group portrait "Аниме-портрет" at 320 332 {
     path fringe "Чёлка" d "M -117 -63 C -130 -168 -39 -197 24 -182 C 98 -183 137 -130 124 -56 L 103 -18 C 93 -57 73 -87 44 -110 C 43 -66 30 -39 17 -17 C 21 -71 2 -101 -12 -116 C -20 -73 -39 -38 -57 -18 C -44 -63 -49 -93 -51 -106 C -67 -74 -91 -41 -114 -25 Z" fill hair stroke ink 3
     path fringe_shine_l d "M -105 -104 C -68 -158 -24 -162 -6 -153 C -45 -148 -69 -117 -91 -86 Z" fill hair_light
     path fringe_shine_r d "M 15 -157 C 64 -162 105 -120 111 -88 C 86 -116 64 -136 30 -141 Z" fill #5e5c7e
-    path strand_l d "M -110 -46 C -102 2 -107 77 -84 129 C -111 104 -130 30 -123 -45 Z" fill #3b3c59 stroke ink 2
-    path strand_r d "M 107 -40 C 96 26 111 96 89 136 C 125 100 131 27 122 -55 Z" fill #45445f stroke ink 2
-    path strand_glint d "M 115 -26 Q 109 54 111 84" fill none stroke #6c698c 3 cap round
+    path strand_l d "M -110 -46 C -102 2 -107 77 -84 129 C -111 104 -130 30 -123 -45 Z" fill #3b3c59 stroke ink 2 pivot -116 -46
+    path strand_r d "M 107 -40 C 96 26 111 96 89 136 C 125 100 131 27 122 -55 Z" fill #45445f stroke ink 2 pivot 115 -48
+    path strand_glint d "M 115 -26 Q 109 54 111 84" fill none stroke #6c698c 3 cap round pivot 115 -48
     path hairpin_1 at 96 -50 rot -24 d "M -13 0 L 13 0" fill none stroke #c7b6f5 5 cap round
     path hairpin_2 at 100 -37 rot -24 d "M -11 0 L 11 0" fill none stroke #a7daf0 4 cap round
-    ellipse earring at 111 59 size 9 16 fill #edd7a0 stroke #9c8094 1.5
+    ellipse earring at 111 59 size 9 16 fill #edd7a0 stroke #9c8094 1.5 pivot 0 -8
   }
 }
 text title at 320 48 content "АНИМЕ · ВЕКТОРНЫЙ РИГ" font bold font-size 17 fill #69617d
@@ -135,6 +138,12 @@ driver turn {
   nose.x -1: -8 | 0: 0 | 1: 8
   nose_light.x -1: -8 | 0: 0 | 1: 8
   nose.contour -1: 1 | 0: 0 | 1: 2
+}
+driver sway {
+  strand_l.rot -1: -9 | 0: 0 | 1: 9
+  strand_r.rot -1: -9 | 0: 0 | 1: 9
+  strand_glint.rot -1: -9 | 0: 0 | 1: 9
+  earring.rot -1: -30 | 0: 0 | 1: 30
 }
 driver look {
   iris_l.x -1: -9 | 0: 0 | 1: 9

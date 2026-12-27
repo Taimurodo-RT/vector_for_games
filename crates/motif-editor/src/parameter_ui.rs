@@ -106,6 +106,7 @@ impl App {
                     if ui.small_button("Нейтрально").clicked() {
                         self.edit(&parameter.id, Prop::Parameter, Value::Num(parameter.default));
                     }
+                    self.swing_row(ui, &parameter.id);
                     if self.workspace() == Workspace::Setup {
                         ui.collapsing("Опорные значения", |ui| {
                             ui.small("Правки здесь меняют все клипы. Кнопка позиции временно показывает опорную форму.");

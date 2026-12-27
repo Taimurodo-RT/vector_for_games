@@ -269,7 +269,10 @@ mod tests {
 
     #[test]
     fn face_warp_controls_and_empty_selection_need_no_origin_trajectory() {
-        let mut app = crate::app::editing_tests::fixture(include_str!("../../../examples/character-anime.msc"));
+        // Without the hair physics: a simulated scene draws no trajectories at all.
+        let src: String =
+            include_str!("../../../examples/character-anime.msc").lines().filter(|l| !l.starts_with("physics ")).map(|l| format!("{l}\n")).collect();
+        let mut app = crate::app::editing_tests::fixture(&src);
         app.select_anim("Combinations".into());
         let anim = app.current_anim().unwrap();
         assert!(motion_is_affine(&app.scene.doc));

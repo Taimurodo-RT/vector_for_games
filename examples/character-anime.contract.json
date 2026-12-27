@@ -90,6 +90,13 @@
           "min": -1.0,
           "max": 1.0,
           "default": 0.0
+        },
+        {
+          "name": "sway",
+          "title": "Волосы: раскачка",
+          "min": -1.0,
+          "max": 1.0,
+          "default": 0.0
         }
       ],
       "joysticks": [

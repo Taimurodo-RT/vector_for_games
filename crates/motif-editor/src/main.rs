@@ -59,6 +59,7 @@ mod snap;
 mod storage;
 mod stretch_ui;
 mod style_ui;
+mod swing_ui;
 mod symbol_ui;
 mod text_ui;
 mod theme;

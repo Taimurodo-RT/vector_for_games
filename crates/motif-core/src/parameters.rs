@@ -109,7 +109,15 @@ impl Document {
     }
 
     pub fn apply_parameters(&mut self) {
-        for n in &mut self.nodes {
+        self.apply_responses(None);
+    }
+
+    /// Applies the responses (`driver`) of the parameters in `only`, or of all of them, and
+    /// every two-parameter correction (`corrective`), which is worked out afresh.
+    pub(crate) fn apply_responses(&mut self, only: Option<&[String]>) {
+        // Corrections of other parameters are already in place and keyed warps sit on them.
+        let correct = only.is_none_or(|ids| self.correctives.iter().any(|c| c.parameters.iter().any(|p| ids.contains(p))));
+        for n in self.nodes.iter_mut().filter(|_| correct) {
             if let Some(l) = &mut n.lattice {
                 l.correction = [kurbo::Vec2::ZERO; 9];
             }
@@ -119,6 +127,7 @@ impl Document {
         let changes: Vec<_> = self
             .drivers
             .iter()
+            .filter(|d| only.is_none_or(|ids| ids.contains(&d.parameter)))
             .flat_map(|driver| {
                 let parameter = self.parameter(&driver.parameter);
                 driver.tracks.iter().filter_map(move |track| {
@@ -142,6 +151,9 @@ impl Document {
                     forms.mix = mix;
                 }
             }
+        }
+        if !correct {
+            return;
         }
         let changes: Vec<_> = self
             .correctives

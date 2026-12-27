@@ -52,6 +52,40 @@ pub(crate) fn evaluate(src: &str, scene: &mut Scene, stmts: &[Stmt]) -> Vec<Scri
         scene.doc.joysticks.push(j.clone());
         scene.joystick_sites.insert(j.id.clone(), *span);
     }
+    for stmt in stmts {
+        let Stmt::Physics { physics: ph, output_span, input_spans, span } = stmt else { continue };
+        if span.start < crate::head_end(src) {
+            error(*span, "physics пишется после artboard: она раскачивает параметры одного холста".into());
+            continue;
+        }
+        let missing = std::iter::once((&ph.output, output_span))
+            .chain(ph.inputs.iter().map(|(id, _)| id).zip(input_spans))
+            .find(|(id, _)| scene.doc.parameter(id).is_none());
+        if let Some((id, at)) = missing {
+            error(*at, format!("нет параметра движения «{id}»"));
+            continue;
+        }
+        if let Some(at) = ph.inputs.iter().zip(input_spans).find(|((id, _), _)| *id == ph.output).map(|(_, s)| s) {
+            error(*at, "параметр не может раскачивать сам себя".into());
+            continue;
+        }
+        if scene.doc.physics.iter().any(|p| p.output == ph.output) {
+            error(*output_span, format!("у «{}» уже есть physics: один параметр раскачивает одна пружина", ph.output));
+            continue;
+        }
+        // An output that feeds another swing would need an order between springs; there is none.
+        let chained = scene.doc.physics.iter().any(|p| p.inputs.iter().any(|(id, _)| *id == ph.output) || ph.inputs.iter().any(|(id, _)| *id == p.output));
+        if chained {
+            error(*span, "раскачиваемый параметр не может быть входом другой physics".into());
+            continue;
+        }
+        if !(ph.spring.freq.is_finite() && ph.spring.freq > 0.0 && ph.spring.damp.is_finite() && ph.spring.damp >= 0.0 && ph.gain.is_finite()) {
+            error(*span, "нужна частота больше 0, затухание не меньше 0 и конечная сила".into());
+            continue;
+        }
+        scene.doc.physics.push(ph.clone());
+        scene.physics_sites.insert(ph.output.clone(), *span);
+    }
     let mut targets = HashSet::new();
     for stmt in stmts {
         let Stmt::Driver { parameter, tracks, span } = stmt else { continue };
@@ -182,6 +216,32 @@ pub fn delete_joystick(src: &str, scene: &Scene, id: &str) -> Option<String> {
     let start = src[..span.start].rfind('\n').map_or(0, |n| n + 1);
     let end = src[span.end..].find('\n').map_or(src.len(), |n| span.end + n + 1);
     Some(crate::edit::splice(src, Span::new(start, end), ""))
+}
+
+/// The `physics` line for `p`.
+pub fn fmt_physics(p: &motif_core::ParamPhysics) -> String {
+    let inputs: Vec<String> =
+        p.inputs.iter().map(|(id, w)| if (*w - 1.0).abs() < 1e-12 { id.clone() } else { format!("{id} {}", crate::fmt_num(*w)) }).collect();
+    format!(
+        "physics {} from {} spring {} {} gain {}",
+        p.output,
+        inputs.join(" "),
+        crate::fmt_num(p.spring.freq),
+        crate::fmt_num(p.spring.damp),
+        crate::fmt_num(p.gain)
+    )
+}
+
+/// Returns the script with the swing of `output` baked into keys of clip `anim`: the clip then
+/// plays those keys instead of the physics, and they can be edited like any others.
+pub fn bake_physics(src: &str, scene: &Scene, anim: &str, output: &str) -> Option<String> {
+    let a = scene.doc.animation(anim)?;
+    let keys = a.bake_physics(&scene.doc, output, 30.0, 0.004);
+    if keys.is_empty() {
+        return None;
+    }
+    let keys = keys.into_iter().map(|(time, v)| crate::KeyText { time, value: crate::fmt_num(v), ease: Some("linear".into()) }).collect();
+    crate::write_tracks(src, scene, anim, &[(output.to_string(), Prop::Parameter, keys)])
 }
 
 #[cfg(test)]
