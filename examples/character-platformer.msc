@@ -268,8 +268,8 @@ machine Humanoid {
   state Jump id=x7vs
   Idle -> Walk when speed > 0.1 blend 0.12s
   Walk -> Idle when speed <= 0.1 blend 0.12s
-  Walk -> Run when speed > 0.7 blend 0.12s
-  Run -> Walk when speed <= 0.7 blend 0.12s
+  Walk -> Run when speed > 0.7 sync blend 0.12s
+  Run -> Walk when speed <= 0.7 sync blend 0.12s
   Idle -> Jump when jump blend 0.05s
   Walk -> Jump when jump blend 0.05s
   Run -> Jump when jump blend 0.05s

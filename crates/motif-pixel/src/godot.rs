@@ -778,6 +778,7 @@ mod tests {
                     to: 1,
                     conds: vec![motif_core::Cond { input: "jump".into(), op: CondOp::Is, value: 0.0 }],
                     at_end: false,
+                    sync: false,
                     blend: 0.1,
                 },
                 motif_core::Transition {
@@ -785,9 +786,10 @@ mod tests {
                     to: 1,
                     conds: vec![motif_core::Cond { input: "speed".into(), op: CondOp::Gt, value: 2.0 }],
                     at_end: false,
+                    sync: false,
                     blend: 0.0,
                 },
-                motif_core::Transition { from: Some(1), to: 0, conds: Vec::new(), at_end: true, blend: 0.2 },
+                motif_core::Transition { from: Some(1), to: 0, conds: Vec::new(), at_end: true, sync: false, blend: 0.2 },
             ],
             any_pos: None,
         };

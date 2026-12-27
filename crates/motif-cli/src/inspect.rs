@@ -227,6 +227,6 @@ fn machine(m: &motif_core::Machine) -> Json {
     json!({"name":m.name,"any_pos":m.any_pos,"inputs":m.inputs.iter().map(|i|json!({"name":i.name,"kind":format!("{:?}",i.kind),"default":i.default})).collect::<Vec<_>>(),
         "listeners":m.listeners.iter().map(|l|json!({"node":l.node,"event":l.event.keyword(),"input":l.input})).collect::<Vec<_>>(),
         "states":m.states.iter().map(|s|json!({"name":s.name,"anim":s.anim,"pos":s.pos})).collect::<Vec<_>>(),
-        "transitions":m.transitions.iter().map(|t|json!({"from":t.from.map(|i|m.states[i].name.as_str()),"to":m.states[t.to].name,"at_end":t.at_end,"blend":t.blend,
+        "transitions":m.transitions.iter().map(|t|json!({"from":t.from.map(|i|m.states[i].name.as_str()),"to":m.states[t.to].name,"at_end":t.at_end,"sync":t.sync,"blend":t.blend,
             "conditions":t.conds.iter().map(|c|json!({"input":c.input,"op":format!("{:?}",c.op),"value":c.value})).collect::<Vec<_>>()})).collect::<Vec<_>>()})
 }

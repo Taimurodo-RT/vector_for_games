@@ -250,6 +250,7 @@ const SYNTAX: &[(&str, &[(&str, &str)])] = &[
             ("  state Walk anim Run", "или другую анимацию"),
             ("  Idle -> Walk when speed > 0.5 blend 0.2s", "переход: условие и смешивание"),
             ("  any -> Jump when jump · Jump -> Idle at end", "из любого; в конце анимации"),
+            ("  Walk -> Run when speed > 0.7 sync blend 0.12s", "sync: бег начнётся с той же доли шага, где была ходьба"),
             ("  … when hover and not dead", "несколько условий; not — флаг выключен"),
             ("  listen btn hover -> hover", "мышь: hover press click x y на объекте"),
             ("}", "первое состояние — начальное"),

@@ -101,10 +101,16 @@
   <tr><th>Строка</th><th>Запись</th><th>Пояснение</th></tr>
   <tr><td>Вход</td><td><code>input имя 0</code>, <code>input имя false</code>, <code>input имя trigger</code></td><td>Число, флаг или триггер. Можно и словами: <code>input speed number 2</code>, <code>input hover bool</code>.</td></tr>
   <tr><td>Состояние</td><td><code>state Имя [anim Анимация] [at x y]</code></td><td>Без <code>anim</code> играет анимацию с тем же именем. Первое состояние — начальное.</td></tr>
-  <tr><td>Переход</td><td><code>Из -&gt; В [when …] [at end] [blend 0.2s]</code></td><td><code>any</code> вместо «Из» — из любого состояния.</td></tr>
+  <tr><td>Переход</td><td><code>Из -&gt; В [when …] [at end] [sync] [blend 0.2s]</code></td><td><code>any</code> вместо «Из» — из любого состояния. <code>sync</code> — см. ниже.</td></tr>
   <tr><td>Мышь</td><td><code>listen объект событие -&gt; вход</code></td><td>События: <code>hover</code>, <code>press</code>, <code>click</code>, <code>x</code>, <code>y</code>. См. <a href="#pointer">«Мышь»</a>.</td></tr>
   <tr><td>Условие</td><td><code>hover</code>, <code>not hover</code>, <code>jump</code>, <code>speed &gt; 0.5</code></td><td>Сравнения: <code>&gt; &gt;= &lt; &lt;= == !=</code>. Несколько условий соединяются <code>and</code>.</td></tr>
 </table></div>
+<h3 id="sync">Синхронно по фазе</h3>
+<p>Обычный переход начинает новую анимацию с начала. Если ходьба переходит в бег на середине шага, нога «перескакивает»: бег снова начинает шаг с той же ноги. Слово <code>sync</code> начинает новую анимацию с той же доли цикла, где была старая: на 30% шага ходьбы — с 30% шага бега.</p>
+<pre><code>Walk -&gt; Run when speed &gt; 0.7 sync blend 0.12s
+Run -&gt; Walk when speed &lt;= 0.7 sync blend 0.12s</code></pre>
+<p>Событие начала цикла (например <code>step</code> в 0) при таком переходе не повторяется: этот шаг уже сделан. В панели перехода это галочка «Синхронно по фазе». Работает везде, где играет машина: в редакторе, в <code>motif video</code> и в рантайме (ReyVec). Выгрузка в Godot (спрайтами) переключает анимацию с начала.</p>
+
 <p>Машина пишется на верхнем уровне, обычно в конце файла. Правки в графе и справа переписывают только изменившиеся строки, а комментарии и порядок остальных строк остаются как были.</p>
 <p>В игру машина попадает двумя путями. <a href="export.html#godot">«Выгрузить в Godot…»</a> делает из неё <code>AnimationTree</code> над запечёнными спрайтами. <a href="runtime.html">Узел MotifSprite</a> играет её вектором прямо в игре: игра так же выставляет входы (<code>set_input</code>, <code>fire</code>) и слышит события и смену состояний сигналами.</p>
 

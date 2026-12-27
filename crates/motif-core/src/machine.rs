@@ -81,6 +81,9 @@ pub struct Transition {
     pub conds: Vec<Cond>,
     /// Wait until the animation of the state has played to its end.
     pub at_end: bool,
+    /// Start the new animation at the same point of its cycle the old one had reached
+    /// (`sync`), so that a step does not stumble when a walk turns into a run.
+    pub sync: bool,
     /// Seconds over which the old animation fades into the new one.
     pub blend: f64,
 }
@@ -370,12 +373,24 @@ impl MachinePlayer {
         let taken = self.ready(m, doc);
         if let Some(k) = taken {
             let t = &m.transitions[k];
+            let anim = |s: usize| m.states.get(s).and_then(|s| doc.animation(&s.anim)).filter(|a| a.duration > 1e-9);
+            // Where the old animation is in its cycle, as a share of its length.
+            let phase = anim(self.state).map(|a| a.local_time(self.time) / a.duration);
             self.prev = (t.blend > 0.0).then_some((self.state, self.time));
             self.blend = t.blend;
             self.blend_time = 0.0;
             self.state = t.to;
-            self.time = 0.0;
-            self.fresh = true;
+            match (t.sync, phase, anim(t.to)) {
+                (true, Some(phase), Some(a)) => {
+                    self.time = phase.clamp(0.0, 1.0) * a.duration;
+                    // Mid-cycle: the events before this point belong to a step already taken.
+                    self.fresh = self.time < 1e-9;
+                }
+                _ => {
+                    self.time = 0.0;
+                    self.fresh = true;
+                }
+            }
         }
         for (v, input) in self.values.iter_mut().zip(&m.inputs) {
             if input.kind == InputKind::Trigger {
@@ -499,10 +514,31 @@ mod tests {
             listeners: Vec::new(),
             states: vec![st("Idle"), st("Run"), st("Jump")],
             transitions: vec![
-                Transition { from: Some(0), to: 1, conds: vec![Cond { input: "speed".into(), op: CondOp::Gt, value: 0.5 }], at_end: false, blend: 0.5 },
-                Transition { from: Some(1), to: 0, conds: vec![Cond { input: "speed".into(), op: CondOp::Le, value: 0.5 }], at_end: false, blend: 0.0 },
-                Transition { from: None, to: 2, conds: vec![Cond { input: "jump".into(), op: CondOp::Is, value: 0.0 }], at_end: false, blend: 0.0 },
-                Transition { from: Some(2), to: 0, conds: vec![], at_end: true, blend: 0.0 },
+                Transition {
+                    from: Some(0),
+                    to: 1,
+                    conds: vec![Cond { input: "speed".into(), op: CondOp::Gt, value: 0.5 }],
+                    at_end: false,
+                    sync: false,
+                    blend: 0.5,
+                },
+                Transition {
+                    from: Some(1),
+                    to: 0,
+                    conds: vec![Cond { input: "speed".into(), op: CondOp::Le, value: 0.5 }],
+                    at_end: false,
+                    sync: false,
+                    blend: 0.0,
+                },
+                Transition {
+                    from: None,
+                    to: 2,
+                    conds: vec![Cond { input: "jump".into(), op: CondOp::Is, value: 0.0 }],
+                    at_end: false,
+                    sync: false,
+                    blend: 0.0,
+                },
+                Transition { from: Some(2), to: 0, conds: vec![], at_end: true, sync: false, blend: 0.0 },
             ],
             any_pos: None,
         }
