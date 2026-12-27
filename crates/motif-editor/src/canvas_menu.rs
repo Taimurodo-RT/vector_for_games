@@ -122,6 +122,7 @@ impl App {
                 }
             });
         }
+        self.pose_clip_row(ui);
     }
 
     // Stop before advancing the clock, not at drag release. This freezes both the

@@ -45,6 +45,7 @@ mod physics_ui;
 mod pivot_ui;
 mod pixabridge;
 mod point_frame;
+mod pose_clip;
 mod preview;
 mod psd;
 mod repeat_ui;
