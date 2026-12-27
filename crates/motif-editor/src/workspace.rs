@@ -102,7 +102,7 @@ impl Default for Layout {
             layers_width: 210.0,
             script_width: 440.0,
             inspector_width: 264.0,
-            timeline_height: 236.0,
+            timeline_height: 300.0,
         }
     }
 }
@@ -147,7 +147,7 @@ impl Layout {
         bound(&mut self.script_width, 440.0, 240.0, 900.0);
         bound(&mut self.inspector_width, 264.0, 240.0, 560.0);
         bound(&mut self.preview_width, 320.0, 240.0, 560.0);
-        bound(&mut self.timeline_height, 236.0, 120.0, 520.0);
+        bound(&mut self.timeline_height, 300.0, 120.0, 520.0);
     }
 
     /// Temporarily compact sidebars, preserving the user's preferred layout and canvas space.

@@ -494,3 +494,21 @@ fn morph_marks_are_placed_with_two_clicks_and_taken_off_in_the_panel() {
     morph_panel_click(&mut app, done);
     assert!(app.marking.is_none());
 }
+
+#[test]
+fn the_parameter_panel_leaves_the_auto_key_row_to_the_timeline() {
+    let mut app = fixture(include_str!("../../../examples/bounce.msc"));
+    app.set_workspace(Workspace::Animate);
+    app.select_anim("Idle".into());
+    let count = |app: &mut App| {
+        let ctx = app.ctx.clone();
+        let out = ctx.run_ui(egui::RawInput::default(), |ui| app.parameter_work_panel(ui));
+        let n = out.shapes.iter().filter(|s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.job.text == "Автоключ")).count();
+        out.drop_without_applying_deltas();
+        n
+    };
+    app.panels.set(Panel::Timeline, true);
+    assert_eq!(count(&mut app), 0, "the timeline already shows it");
+    app.panels.set(Panel::Timeline, false);
+    assert_eq!(count(&mut app), 1, "with the timeline hidden the panel keeps it");
+}
