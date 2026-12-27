@@ -260,7 +260,7 @@ impl MorphFile {
 }
 
 /// Puts each list of plain numbers on one line, so that a long animation stays readable.
-fn compact_numbers(pretty: &str) -> String {
+pub(crate) fn compact_numbers(pretty: &str) -> String {
     let lines: Vec<&str> = pretty.lines().collect();
     let mut out = String::new();
     let mut i = 0;
@@ -292,7 +292,7 @@ fn placed(doc: &Document, i: usize) -> [f64; 6] {
 
 /// Motif's gradient across the first contour's bounds, the way the preview lays it out on the
 /// shape as drawn, with its colours evenly spaced.
-fn morph_gradient(g: &motif_core::Gradient, first: &BezPath) -> MorphGradient {
+pub(crate) fn morph_gradient(g: &motif_core::Gradient, first: &BezPath) -> MorphGradient {
     let (a, b) = g.line(first.bounding_box());
     let pt = |p: Point| [round(p.x), round(-p.y)];
     let last = (g.colors.len() - 1).max(1) as f64;
@@ -306,17 +306,17 @@ fn morph_gradient(g: &motif_core::Gradient, first: &BezPath) -> MorphGradient {
     out
 }
 
-fn hex(c: motif_core::Color) -> String {
+pub(crate) fn hex(c: motif_core::Color) -> String {
     format!("#{:02x}{:02x}{:02x}", c.r, c.g, c.b)
 }
 
-fn round(v: f64) -> f64 {
+pub(crate) fn round(v: f64) -> f64 {
     let r = (v * 10000.0).round() / 10000.0;
     if r == 0.0 { 0.0 } else { r }
 }
 
 /// The path with every coordinate to four decimals, so the file stays readable and stable.
-fn rounded(path: &BezPath) -> BezPath {
+pub(crate) fn rounded(path: &BezPath) -> BezPath {
     use motif_core::kurbo::PathEl;
     let p = |q: Point| Point::new(round(q.x), round(q.y));
     BezPath::from_vec(

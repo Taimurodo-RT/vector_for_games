@@ -23,6 +23,7 @@ motif — скрипты сцен Motif без окна редактора
   motif bundle  <сцена.msc> -o одна.msc                (сцена одним файлом, без строк include)
   motif extract <сцена.msc> --symbol ИМЯ [-o символ.msc] (символ со всем, что ему нужно)
   motif morph   <сцена.msc> [-o фигуры.json] [--board ИМЯ]
+  motif clips   <сцена.msc> [-o клипы.reyvec-clips.json] [--board ИМЯ] [--fps 30]   (клипы персонажа для ReyVec)
   motif svg     <сцена.msc> [-o рисунок.svg|папка] [--board ИМЯ] [--profile general|icon16|icon24|icon48|tile|illustration]
   motif web     <сцена.msc> [-o папка] [--board ИМЯ] [--profile ПРОФИЛЬ] [--strict]
   motif render  <сцена.msc> [-o кадр.png] [--anim ИМЯ --time СЕК] [--side СТОРОНА] [--field 3x3] [параметры рендера]
@@ -385,6 +386,24 @@ fn run() -> Result<(), String> {
         }
         return match &a.out {
             Some(path) if path.extension().is_some_and(|e| e == "msc") => Err("morph: фигуры пишутся в .json, а не поверх сцены".into()),
+            Some(path) => std::fs::write(path, json).map_err(|e| format!("{}: {e}", path.display())),
+            None => {
+                print!("{json}");
+                Ok(())
+            }
+        };
+    }
+    if a.cmd == "clips" {
+        let [doc] = boards.as_slice() else {
+            return Err("clips: в файле несколько холстов — выберите один: --board ИМЯ".into());
+        };
+        let fps = if a.fps_set { a.fps } else { motif_script::REYVEC_CLIPS_FPS };
+        let (json, warnings) = motif_script::reyvec_clips_json(doc, fps);
+        for w in &warnings {
+            eprintln!("внимание: {w}");
+        }
+        return match &a.out {
+            Some(path) if path.extension().is_some_and(|e| e == "msc") => Err("clips: клипы пишутся в .json, а не поверх сцены".into()),
             Some(path) => std::fs::write(path, json).map_err(|e| format!("{}: {e}", path.display())),
             None => {
                 print!("{json}");

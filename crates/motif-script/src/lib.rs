@@ -24,10 +24,12 @@
 mod boards;
 mod bone;
 mod boolean;
+mod clips;
 mod combine_edit;
 mod content;
 pub mod contract;
 mod detach;
+pub use clips::{ClipsFile, REYVEC_CLIPS_FPS, reyvec_clips, reyvec_clips_json};
 pub use content::quoted_content;
 pub use contract::{Contract, contract, contract_json};
 pub use reyvec::{MorphFile, reyvec_morph, reyvec_morph_json, reyvec_morph_warnings};
