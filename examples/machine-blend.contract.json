@@ -1,0 +1,95 @@
+{
+  "contract": 4,
+  "boards": [
+    {
+      "name": "Капля",
+      "width": 480.0,
+      "height": 320.0,
+      "animations": [
+        {
+          "name": "Idle",
+          "duration": 1.6,
+          "loop": true,
+          "events": []
+        },
+        {
+          "name": "Walk",
+          "duration": 0.8,
+          "loop": true,
+          "events": [
+            {
+              "name": "step",
+              "time": 0.0
+            },
+            {
+              "name": "step",
+              "time": 0.4
+            }
+          ]
+        },
+        {
+          "name": "Run",
+          "duration": 0.8,
+          "loop": true,
+          "events": [
+            {
+              "name": "stride",
+              "time": 0.0
+            },
+            {
+              "name": "stride",
+              "time": 0.4
+            }
+          ]
+        }
+      ],
+      "machines": [
+        {
+          "name": "Hero",
+          "inputs": [
+            {
+              "name": "speed",
+              "kind": "number",
+              "default": 0.0
+            }
+          ],
+          "states": [
+            {
+              "name": "Idle",
+              "animation": "Idle"
+            },
+            {
+              "name": "Move",
+              "animation": "Walk",
+              "blend": {
+                "input": "speed",
+                "points": [
+                  {
+                    "animation": "Walk",
+                    "at": 0.0
+                  },
+                  {
+                    "animation": "Run",
+                    "at": 1.0
+                  }
+                ]
+              }
+            }
+          ],
+          "pointer": []
+        }
+      ],
+      "parameters": [],
+      "events": [
+        {
+          "name": "step"
+        },
+        {
+          "name": "stride"
+        }
+      ],
+      "sockets": [],
+      "areas": []
+    }
+  ]
+}

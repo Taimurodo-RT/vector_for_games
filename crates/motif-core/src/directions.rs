@@ -105,6 +105,11 @@ impl crate::Machine {
                 if let Some(a) = d.anim_for(doc, &s.anim, drawn) {
                     s.anim = a.name.clone();
                 }
+                for (anim, _) in s.blend.iter_mut().flat_map(|b| b.points.iter_mut()) {
+                    if let Some(a) = d.anim_for(doc, anim, drawn) {
+                        *anim = a.name.clone();
+                    }
+                }
             }
         }
         out
@@ -182,7 +187,7 @@ mod tests {
         let anim = |name: &str| Animation { name: name.into(), duration: 1.0, looping: true, tracks: Vec::new(), events: Vec::new() };
         doc.animations = vec![anim("Idle"), anim("Walk"), anim("Walk_up"), anim("Walk_right")];
         doc.directions = Some(dirs(8, true));
-        let st = |n: &str| State { name: n.into(), anim: n.into(), pos: None };
+        let st = |n: &str| State::plays(n, n);
         let m = Machine {
             name: "M".into(),
             inputs: Vec::new(),

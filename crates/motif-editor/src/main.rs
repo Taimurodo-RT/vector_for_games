@@ -3,6 +3,7 @@
 //! Motif editor: write a scene script, see it live, finish it with the mouse.
 
 mod app;
+mod blend_ui;
 mod boards_ui;
 mod body_ui;
 mod bone_ui;

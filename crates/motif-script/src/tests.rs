@@ -1058,7 +1058,7 @@ fn edits_machines() {
     // New lines go before the closing brace.
     let out = edit_machine(&src, &s, "Player", |m| {
         m.inputs.push(Input { name: "dead".into(), kind: InputKind::Bool, default: 0.0 });
-        m.states.push(State { name: "Rest".into(), anim: "Idle".into(), pos: None });
+        m.states.push(State::plays("Rest", "Idle"));
         m.transitions.push(Transition {
             from: Some(2),
             to: 0,
@@ -2630,4 +2630,76 @@ fn a_click_beside_an_open_outline_does_not_reach_it() {
     let sign = s.doc.index_of("sign").unwrap();
     assert!(s.doc.hits_tree(sign, Point::new(70.0, 100.0)) && s.doc.hits_tree(sign, Point::new(130.0, 100.0)));
     assert!(!s.doc.hits_tree(sign, Point::new(30.0, 100.0)) && !s.doc.hits_tree(sign, Point::new(170.0, 100.0)));
+}
+
+const BLEND_MACHINE: &str = "artboard \"A\" 200x100
+rect hero at 0 50 size 10 10
+anim Walk 1s loop {
+  hero.x 0: 0 linear | 1: 40 linear
+  event step 0.5
+}
+anim Run 1s loop {
+  hero.x 0: 0 linear | 1: 120 linear
+  event stride 0.5
+}
+machine Hero {
+  input speed 0
+  state Move blend speed Walk 0 Run 1 at 40 60
+}
+";
+
+#[test]
+fn blend_states_mix_animations_by_a_number() {
+    let s = scene(BLEND_MACHINE);
+    let m = s.doc.machine("Hero").unwrap();
+    let b = m.states[0].blend.as_ref().unwrap();
+    assert_eq!((b.input.as_str(), b.points.len(), m.states[0].anim.as_str()), ("speed", 2, "Walk"));
+    assert_eq!(m.states[0].pos, Some((40.0, 60.0)));
+    // Written back the same way.
+    assert_eq!(crate::machine::fmt_state(&m.states[0]), "state Move blend speed Walk 0 Run 1 at 40 60");
+
+    let x = |speed: f64| {
+        let mut p = motif_core::MachinePlayer::new(m);
+        p.set(m, "speed", speed);
+        p.advance(m, &s.doc, 0.5);
+        let doc = p.pose(m, &s.doc);
+        doc.animated_value("hero", motif_core::Prop::X).and_then(|v| v.as_num()).unwrap()
+    };
+    assert!((x(0.0) - 20.0).abs() < 1e-6, "только шаг");
+    assert!((x(1.0) - 60.0).abs() < 1e-6, "только бег");
+    assert!((x(0.5) - 40.0).abs() < 1e-6, "поровну: {}", x(0.5));
+    assert!((x(5.0) - 60.0).abs() < 1e-6, "за краем — ближайшая");
+
+    // Events come from the animation with the larger share.
+    let mut p = motif_core::MachinePlayer::new(m);
+    p.set(m, "speed", 0.8);
+    p.advance(m, &s.doc, 0.6);
+    assert_eq!(p.events, ["stride"]);
+}
+
+#[test]
+fn blend_state_errors_and_edits() {
+    let bad = |from: &str, to: &str| crate::parse(&BLEND_MACHINE.replace(from, to)).unwrap_err()[0].message.clone();
+    assert!(bad("Run 1 at", "Fly 1 at").contains("нет анимации «Fly»"));
+    assert!(bad("input speed 0", "input speed false").contains("флаг"));
+    assert!(bad("input speed 0", "input pace 0").contains("нет входа «speed»"));
+    assert!(bad("Run 1 at", "Run 0 at").contains("одно значение"));
+    assert!(bad("Walk 0 Run 1 at", "at").contains("blend speed Walk 0 Run 1"));
+
+    let s = scene(BLEND_MACHINE);
+    // A third point lands in value order.
+    let out = crate::edit_machine(BLEND_MACHINE, &s, "Hero", |m| {
+        m.states[0].blend.as_mut().unwrap().points.insert(1, ("Walk".into(), 0.4));
+    })
+    .unwrap();
+    assert!(out.contains("state Move blend speed Walk 0 Walk 0.4 Run 1 at 40 60"), "{out}");
+    scene(&out);
+    // Renaming an animation follows into the blend.
+    let out = crate::rename_anim(BLEND_MACHINE, &s, "Run", "Sprint", None).unwrap();
+    assert!(out.contains("blend speed Walk 0 Sprint 1"), "{out}");
+    assert!(crate::delete_anim(BLEND_MACHINE, &s, "Run").unwrap_err().contains("Hero.Move"));
+    // Deleting the input leaves the state playing its first animation.
+    let out = crate::machine::delete_machine_item(BLEND_MACHINE, &s, "Hero", crate::machine::MachineItem::Input(0)).unwrap();
+    assert!(out.contains("state Move anim Walk at 40 60"), "{out}");
+    scene(&out);
 }

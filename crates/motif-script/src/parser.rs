@@ -180,13 +180,27 @@ pub struct CondAst {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+pub struct StateBlendAst {
+    pub input: (String, Span),
+    pub points: Vec<(String, Span, f64)>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub enum MachineLine {
     /// `input speed 0`, `input hover false`, `input jump trigger`.
     Input { name: String, name_span: Span, kind: motif_core::InputKind, default: f64, uid: Option<(String, Span)> },
     /// `any at 40 12`: where the `any` box sits in the editor graph.
     AnyAt(f64, f64),
     /// `state Run anim Running at 220 40`.
-    State { name: String, name_span: Span, anim: Option<(String, Span)>, at: Option<(f64, f64)>, uid: Option<(String, Span)> },
+    State {
+        name: String,
+        name_span: Span,
+        anim: Option<(String, Span)>,
+        /// `blend speed Walk 0 Run 1`: the number input and each animation with its value.
+        blend: Option<StateBlendAst>,
+        at: Option<(f64, f64)>,
+        uid: Option<(String, Span)>,
+    },
     /// `listen btn hover -> hover`: the pointer on an object drives an input.
     Listen { node: String, node_span: Span, event: motif_core::PointerEvent, input: String, input_span: Span },
     /// `Idle -> Run when speed > 0.5 at end blend 0.2s`; `from` is `None` for `any`.
@@ -1720,20 +1734,36 @@ impl<'a> Parser<'a> {
             }
             "state" => {
                 let (name, name_span) = self.ident("имя состояния")?;
-                let (mut anim, mut at, mut uid) = (None, None, None);
+                let (mut anim, mut blend, mut at, mut uid) = (None, None, None, None);
                 while !self.at_line_end() {
                     if let Some(id) = self.uid()? {
                         uid = Some(id);
                         continue;
                     }
-                    let (key, key_span) = self.ident("anim или at")?;
+                    let (key, key_span) = self.ident("anim, blend или at")?;
                     match key.as_str() {
                         "anim" => anim = Some(self.ident("имя анимации")?),
+                        "blend" => {
+                            let input = self.ident("числовой вход: state Move blend speed Walk 0 Run 1")?;
+                            let mut points = Vec::new();
+                            // A point is a name and a number; `at x y` and `id=…` end the list.
+                            while matches!(self.peek(), Some(Tok::Ident(w)) if w != "at")
+                                && matches!(self.toks.get(self.pos + 1).map(|t| &t.tok), Some(Tok::Num(_)))
+                            {
+                                let (anim, span) = self.ident("имя анимации")?;
+                                let (v, _) = self.num("значение входа для этой анимации: Walk 0 Run 1")?;
+                                points.push((anim, span, v));
+                            }
+                            if points.is_empty() {
+                                return Err(self.err(self.peek_span(), "после blend и входа нужны анимации со значениями: blend speed Walk 0 Run 1"));
+                            }
+                            blend = Some(StateBlendAst { input, points });
+                        }
                         "at" => at = Some((self.num("число")?.0, self.num("число")?.0)),
-                        _ => return Err(self.err(key_span, format!("у состояния нет «{key}»: anim Имя, at x y, id=…"))),
+                        _ => return Err(self.err(key_span, format!("у состояния нет «{key}»: anim Имя, blend вход Анимация число …, at x y, id=…"))),
                     }
                 }
-                MachineLine::State { name, name_span, anim, at, uid }
+                MachineLine::State { name, name_span, anim, blend, at, uid }
             }
             "listen" if self.peek() != Some(&Tok::Arrow) => {
                 let (node, node_span) = self.ident("объект: listen btn hover -> hover")?;

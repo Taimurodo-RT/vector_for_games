@@ -450,7 +450,7 @@ impl Player {
             name: anim.to_string(),
             inputs: Vec::new(),
             listeners: Vec::new(),
-            states: if anim.is_empty() { Vec::new() } else { vec![State { name: anim.to_string(), anim: anim.to_string(), pos: None }] },
+            states: if anim.is_empty() { Vec::new() } else { vec![State::plays(anim, anim)] },
             transitions: Vec::new(),
             any_pos: None,
         }
@@ -565,9 +565,10 @@ impl Player {
         Frame { doc: self.shown.clone(), flipped: self.flipped() }
     }
 
-    /// The animation playing now: the state's, from the side faced (`Walk_up`).
+    /// The animation playing now: the state's, from the side faced (`Walk_up`); in a blend
+    /// state the one with the larger share.
     pub fn animation(&self) -> String {
-        self.machine.states.get(self.run.state).map_or(String::new(), |s| s.anim.clone())
+        self.run.leading_anim(&self.machine, self.run.state).unwrap_or_default().to_string()
     }
 
     /// How far the state's animation has played, in seconds.

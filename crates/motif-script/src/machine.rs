@@ -29,7 +29,12 @@ pub fn fmt_listener(l: &Listener) -> String {
 
 pub fn fmt_state(s: &State) -> String {
     let mut out = format!("state {}", s.name);
-    if s.anim != s.name {
+    if let Some(b) = &s.blend {
+        out += &format!(" blend {}", b.input);
+        for (anim, at) in &b.points {
+            out += &format!(" {anim} {}", fmt_num(*at));
+        }
+    } else if s.anim != s.name {
         out += &format!(" anim {}", s.anim);
     }
     if let Some((x, y)) = s.pos {
@@ -98,13 +103,8 @@ pub fn free_name(base: &str, taken: impl Fn(&str) -> bool) -> String {
 /// Returns the script with a new machine at its end, with a state for every animation, and its name.
 pub fn add_machine(src: &str, scene: &Scene) -> (String, String) {
     let name = free_name("Machine", |n| scene.doc.machine(n).is_some());
-    let states = scene
-        .doc
-        .animations
-        .iter()
-        .enumerate()
-        .map(|(i, a)| State { name: a.name.clone(), anim: a.name.clone(), pos: Some((40.0 + 180.0 * i as f64, 80.0)) })
-        .collect();
+    let states =
+        scene.doc.animations.iter().enumerate().map(|(i, a)| State { pos: Some((40.0 + 180.0 * i as f64, 80.0)), ..State::plays(&a.name, &a.name) }).collect();
     let m = Machine { name: name.clone(), inputs: Vec::new(), listeners: Vec::new(), states, transitions: Vec::new(), any_pos: None };
     let mut out = src.trim_end().to_string();
     out += if out.is_empty() { "" } else { "\n\n" };
@@ -219,6 +219,13 @@ pub fn delete_machine_item(src: &str, scene: &Scene, name: &str, item: MachineIt
                     let mut t = t.clone();
                     t.conds.retain(|c| &c.input != input);
                     edits.push((site.transitions[k], fmt_transition(m, &t)));
+                }
+            }
+            // A blend state that read it plays its first animation alone.
+            for (k, s) in m.states.iter().enumerate() {
+                if s.blend.as_ref().is_some_and(|b| &b.input == input) {
+                    let plain = State { blend: None, ..s.clone() };
+                    edits.push((site.states[k], crate::ids::keep(&src[site.states[k].start..site.states[k].end], fmt_state(&plain))));
                 }
             }
         }

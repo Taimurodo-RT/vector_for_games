@@ -152,6 +152,25 @@ pub struct State {
     pub id: Option<String>,
     pub name: String,
     pub animation: String,
+    /// A blend state: the animations it mixes by a number input. `animation` is then the first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub blend: Option<StateBlend>,
+}
+
+/// `state Move blend speed Walk 0 Run 1`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StateBlend {
+    pub input: String,
+    /// Sorted by `at`.
+    pub points: Vec<BlendPoint>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BlendPoint {
+    pub animation: String,
+    pub at: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -230,7 +249,19 @@ fn board(doc: &Document) -> Board {
                     .iter()
                     .map(|i| Input { id: id(IdKind::Input, &m.name, &i.name), name: i.name.clone(), kind: kind(i.kind).into(), default: i.default })
                     .collect(),
-                states: m.states.iter().map(|s| State { id: id(IdKind::State, &m.name, &s.name), name: s.name.clone(), animation: s.anim.clone() }).collect(),
+                states: m
+                    .states
+                    .iter()
+                    .map(|s| State {
+                        id: id(IdKind::State, &m.name, &s.name),
+                        name: s.name.clone(),
+                        animation: s.anim.clone(),
+                        blend: s.blend.as_ref().map(|b| StateBlend {
+                            input: b.input.clone(),
+                            points: b.points.iter().map(|(a, at)| BlendPoint { animation: a.clone(), at: *at }).collect(),
+                        }),
+                    })
+                    .collect(),
                 pointer: m.listeners.iter().map(|l| Listener { node: l.node.clone(), event: l.event.keyword().into(), input: l.input.clone() }).collect(),
             })
             .collect(),

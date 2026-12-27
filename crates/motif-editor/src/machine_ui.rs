@@ -3,6 +3,7 @@
 //! machine on the canvas while the inputs are switched by hand.
 
 use crate::app::{App, fold};
+use crate::blend_ui::BlendEdit;
 use crate::theme::{self, ACCENT, ButtonKind, FAINT, FG, GOOD, Icon, LINE, MUTED, PANEL, PANEL_2, RAISE, SEL};
 use egui::{Align, Align2, Color32, Layout, Pos2, Rect, RichText, Sense, Shape, Stroke, StrokeKind, Ui, UiBuilder, Vec2, pos2, vec2};
 use motif_core::{Cond, CondOp, Input, InputKind, Listener, Machine, MachinePlayer, PointerEvent, State, Transition};
@@ -375,7 +376,7 @@ impl App {
             let name = free_name(&anim, |x| m.state(x).is_some());
             let at = m.states.last().map_or((40.0, 80.0), |s| s.pos.map_or((40.0, 80.0), |(x, y)| (x + 180.0, y)));
             let at = if n % 4 == 0 && n > 0 { (40.0, at.1 + 90.0) } else { at };
-            if self.machine_edit("machine-state", |m| m.states.push(State { name: name.clone(), anim, pos: Some(at) })) {
+            if self.machine_edit("machine-state", |m| m.states.push(State { name: name.clone(), anim, pos: Some(at), blend: None })) {
                 self.machine_pick = Some(MachineItem::State(n));
             }
         }
@@ -585,9 +586,10 @@ impl App {
             }
             painter.text(r.left_top() + vec2(12.0, 8.0), Align2::LEFT_TOP, &s.name, theme::semibold(13.0), FG);
             let anim = self.scene.doc.animation(&s.anim);
-            let detail = match anim {
-                Some(a) => format!("{} · {} с{}", s.anim, motif_script::fmt_num(a.duration), if a.looping { " · повтор" } else { "" }),
-                None => s.anim.clone(),
+            let detail = match (&s.blend, anim) {
+                (Some(b), _) => format!("{} → {}", b.input, s.anims().join(" · ")),
+                (None, Some(a)) => format!("{} · {} с{}", s.anim, motif_script::fmt_num(a.duration), if a.looping { " · повтор" } else { "" }),
+                (None, None) => s.anim.clone(),
             };
             painter.text(r.left_bottom() + vec2(12.0, -8.0), Align2::LEFT_BOTTOM, detail, theme::mono(10.5), MUTED);
             if active
@@ -941,6 +943,7 @@ impl App {
         let s = &m.states[i];
         let mut rename = None;
         let mut anim = None;
+        let mut blend = None;
         let mut entry = false;
         let mut open = false;
         let mut link = None;
@@ -950,16 +953,26 @@ impl App {
                 ui.label(RichText::new("Имя").size(12.0).color(MUTED));
                 rename = name_edit(ui, ("state-name", &m.name, i), &s.name, 150.0);
             });
-            ui.horizontal(|ui| {
-                ui.label(RichText::new("Анимация").size(12.0).color(MUTED));
-                egui::ComboBox::from_id_salt(("state-anim", i)).width(150.0).selected_text(&s.anim).show_ui(ui, |ui| {
-                    for a in &self.scene.doc.animations {
-                        if ui.selectable_label(a.name == s.anim, &a.name).clicked() {
-                            anim = Some(a.name.clone());
+            if s.blend.is_some() {
+                blend = self.blend_rows(ui, m, i);
+            } else {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("Анимация").size(12.0).color(MUTED));
+                    egui::ComboBox::from_id_salt(("state-anim", i)).width(150.0).selected_text(&s.anim).show_ui(ui, |ui| {
+                        for a in &self.scene.doc.animations {
+                            if ui.selectable_label(a.name == s.anim, &a.name).clicked() {
+                                anim = Some(a.name.clone());
+                            }
                         }
-                    }
+                    });
                 });
-            });
+                if theme::button(ui, "Смешивание по числу", ButtonKind::Normal)
+                    .on_hover_text("Состояние смешивает несколько анимаций по числовому входу: шаг при 0, бег при 1, между ними — смесь")
+                    .clicked()
+                {
+                    blend = Some(BlendEdit::Start);
+                }
+            }
             ui.horizontal_wrapped(|ui| {
                 open = theme::button(ui, "Открыть на таймлайне", ButtonKind::Normal).on_hover_text("Двойной щелчок по состоянию делает то же").clicked();
                 if i != 0 {
@@ -989,6 +1002,9 @@ impl App {
         }
         if let Some(a) = anim {
             self.machine_edit("machine-anim", |m| m.states[i].anim = a);
+        }
+        if let Some(edit) = blend {
+            self.blend_edit(m, i, edit);
         }
         if entry && self.can_edit() {
             let out = make_entry(&self.src, &self.scene, &m.name, i);

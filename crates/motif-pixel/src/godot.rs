@@ -720,7 +720,7 @@ mod tests {
             name: "Hero".into(),
             inputs: Vec::new(),
             listeners: Vec::new(),
-            states: vec![motif_core::State { name: "Idle".into(), anim: "Idle".into(), pos: None }],
+            states: vec![motif_core::State::plays("Idle", "Idle")],
             transitions: Vec::new(),
             any_pos: None,
         };
@@ -768,10 +768,7 @@ mod tests {
                 motif_core::Input { name: "jump".into(), kind: InputKind::Trigger, default: 0.0 },
             ],
             listeners: Vec::new(),
-            states: vec![
-                motif_core::State { name: "Idle".into(), anim: "Idle".into(), pos: None },
-                motif_core::State { name: "Jump".into(), anim: "Jump".into(), pos: None },
-            ],
+            states: vec![motif_core::State::plays("Idle", "Idle"), motif_core::State::plays("Jump", "Jump")],
             transitions: vec![
                 motif_core::Transition {
                     from: None,

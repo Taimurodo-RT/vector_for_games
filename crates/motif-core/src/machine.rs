@@ -23,10 +23,57 @@ pub struct Input {
 #[derive(Clone, Debug, PartialEq)]
 pub struct State {
     pub name: String,
-    /// The animation the state plays.
+    /// The animation the state plays; for a blend state the first of its animations, so a
+    /// player that does not know blends still plays something sensible.
     pub anim: String,
     /// Where the state's box sits in the editor graph.
     pub pos: Option<(f64, f64)>,
+    /// `state Move blend speed Walk 0 Run 1`: the state mixes several animations by a number.
+    pub blend: Option<StateBlend>,
+}
+
+impl State {
+    /// A state that plays one animation.
+    pub fn plays(name: &str, anim: &str) -> State {
+        State { name: name.into(), anim: anim.into(), pos: None, blend: None }
+    }
+
+    /// Every animation the state plays.
+    pub fn anims(&self) -> Vec<&str> {
+        match &self.blend {
+            Some(b) => b.points.iter().map(|(a, _)| a.as_str()).collect(),
+            None => vec![self.anim.as_str()],
+        }
+    }
+}
+
+/// Blending by a number, like Godot's BlendSpace1D and Rive's blend states: each animation sits
+/// at a value of a number input; at a value between two of them both play at once, mixed by how
+/// close the value is to each. All play on the state's one clock, so cycles of the same length
+/// stay in step (a walk and a run of 0.8 s put their feet down together).
+#[derive(Clone, Debug, PartialEq)]
+pub struct StateBlend {
+    /// The number input that picks the mix.
+    pub input: String,
+    /// Animations and their values, sorted by value.
+    pub points: Vec<(String, f64)>,
+}
+
+impl StateBlend {
+    /// The two neighbouring points at `value` and how far it is from the first to the second
+    /// (0 is all the first). Outside the points the nearest one plays alone.
+    pub fn pair(&self, value: f64) -> Option<(usize, usize, f64)> {
+        let last = self.points.len().checked_sub(1)?;
+        if value <= self.points[0].1 {
+            return Some((0, 0, 0.0));
+        }
+        if value >= self.points[last].1 {
+            return Some((last, last, 0.0));
+        }
+        let i = self.points.windows(2).position(|w| value < w[1].1).unwrap_or(last - 1);
+        let (a, b) = (self.points[i].1, self.points[i + 1].1);
+        Some((i, i + 1, if b - a > 1e-12 { (value - a) / (b - a) } else { 0.0 }))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -311,7 +358,7 @@ impl MachinePlayer {
 
     /// The transition that would be taken now: those of the current state first, then `any`.
     pub fn ready(&self, m: &Machine, doc: &Document) -> Option<usize> {
-        let ended = m.states.get(self.state).and_then(|s| doc.animation(&s.anim)).is_none_or(|a| self.time >= a.duration - 1e-9);
+        let ended = self.leading_anim(m, self.state).and_then(|a| doc.animation(a)).is_none_or(|a| self.time >= a.duration - 1e-9);
         let ok = |t: &Transition| (!t.at_end || ended) && t.conds.iter().all(|c| self.holds(m, c));
         let own = m.transitions.iter().position(|t| t.from == Some(self.state) && ok(t));
         own.or_else(|| m.transitions.iter().position(|t| t.from.is_none() && t.to != self.state && ok(t)))
@@ -347,8 +394,9 @@ impl MachinePlayer {
         self.fresh = false;
         let start = self.time;
         self.time += dt;
-        let passed: Vec<(crate::AnimEvent, f64)> = doc
-            .animation(&m.states[self.state].anim)
+        let passed: Vec<(crate::AnimEvent, f64)> = self
+            .leading_anim(m, self.state)
+            .and_then(|a| doc.animation(a))
             .map_or_else(Vec::new, |a| a.events_passed(from, self.time).into_iter().map(|(at, e)| (e.clone(), (at - start).max(0.0))).collect());
         self.events = passed.iter().map(|(e, _)| e.name.clone()).collect();
         if let Some((_, t)) = &mut self.prev {
@@ -417,26 +465,68 @@ impl MachinePlayer {
         }
     }
 
+    /// The value of a number input now (0 when there is no such input).
+    pub fn value(&self, m: &Machine, input: &str) -> f64 {
+        m.input(input).and_then(|i| self.values.get(i).copied()).unwrap_or(0.0)
+    }
+
+    /// The animation of `state` that leads now: its own one, or the one of a blend state with
+    /// the larger share. Its length decides `at end` and its events are the ones that fire.
+    pub fn leading_anim<'m>(&self, m: &'m Machine, state: usize) -> Option<&'m str> {
+        let s = m.states.get(state)?;
+        match &s.blend {
+            Some(b) => {
+                let (i, j, w) = b.pair(self.value(m, &b.input))?;
+                Some(b.points[if w < 0.5 { i } else { j }].0.as_str())
+            }
+            None => Some(s.anim.as_str()),
+        }
+    }
+
+    /// The keys of `state` at its time `t`: its animation, or the mix of a blend state.
+    fn state_keys(&self, m: &Machine, doc: &Document, state: usize, t: f64) -> Document {
+        let pose = |name: &str| doc.animation(name).map_or_else(|| doc.clone(), |a| a.keys_at(doc, t));
+        let Some(s) = m.states.get(state) else { return doc.clone() };
+        let Some(b) = &s.blend else { return pose(&s.anim) };
+        let Some((i, j, w)) = b.pair(self.value(m, &b.input)) else { return doc.clone() };
+        let (a, c) = (b.points[i].0.as_str(), b.points[j].0.as_str());
+        if i == j || w <= 0.0 {
+            return pose(a);
+        }
+        if w >= 1.0 {
+            return pose(c);
+        }
+        mix_keys(&animated_props(doc, &[a, c]), pose(a), pose(c), w)
+    }
+
     /// The keys of the current state, mixed with the previous one during a blend, before `rig`.
     pub fn keys(&self, m: &Machine, doc: &Document) -> Document {
-        let pose_of = |state: usize, t: f64| match m.states.get(state).and_then(|s| doc.animation(&s.anim)) {
-            Some(a) => a.keys_at(doc, t),
-            None => doc.clone(),
-        };
-        let mut out = pose_of(self.state, self.time);
+        let out = self.state_keys(m, doc, self.state, self.time);
         let w = self.blend_amount();
         let Some((prev, prev_t)) = self.prev.filter(|_| w < 1.0) else {
             return out;
         };
-        let mut old = pose_of(prev, prev_t);
-        let mut props: Vec<(&str, Prop)> = Vec::new();
-        for s in [prev, self.state] {
-            if let Some(a) = m.states.get(s).and_then(|s| doc.animation(&s.anim)) {
-                props.extend(a.tracks.iter().map(|t| (t.node.as_str(), t.prop)));
-            }
-        }
-        props.sort_unstable();
-        props.dedup();
+        let old = self.state_keys(m, doc, prev, prev_t);
+        let anims: Vec<&str> = [prev, self.state].into_iter().filter_map(|s| m.states.get(s)).flat_map(State::anims).collect();
+        mix_keys(&animated_props(doc, &anims), old, out, w)
+    }
+}
+
+/// Every property the animations `anims` of `doc` key, once.
+fn animated_props(doc: &Document, anims: &[&str]) -> Vec<(String, Prop)> {
+    let mut props: Vec<(String, Prop)> =
+        anims.iter().filter_map(|a| doc.animation(a)).flat_map(|a| a.tracks.iter().map(|t| (t.node.clone(), t.prop))).collect();
+    props.sort_unstable();
+    props.dedup();
+    props
+}
+
+/// `old` mixed into `out` by `w` (0 is all `old`) on the properties `props`: parameters first,
+/// so what they drive follows, then every other keyed property; outlines blend their shapes and
+/// visibility switches halfway.
+fn mix_keys(props: &[(String, Prop)], mut old: Document, mut out: Document, w: f64) -> Document {
+    {
+        let props: Vec<(&str, Prop)> = props.iter().map(|(n, p)| (n.as_str(), *p)).collect();
         let mut target = out.clone();
         old.forms_all();
         target.forms_all();
@@ -461,8 +551,8 @@ impl MachinePlayer {
                 out.set_animated_value(node, prop, value);
             }
         }
-        out
     }
+    out
 }
 
 #[cfg(test)]
@@ -489,7 +579,7 @@ mod tests {
     }
 
     fn machine() -> Machine {
-        let st = |n: &str| State { name: n.into(), anim: n.into(), pos: None };
+        let st = |n: &str| State::plays(n, n);
         Machine {
             name: "M".into(),
             inputs: vec![
