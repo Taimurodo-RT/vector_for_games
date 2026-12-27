@@ -77,6 +77,9 @@ impl App {
             } else {
                 "Без клипа изменяются исходные значения параметров."
             });
+            if only.is_none() {
+                self.joystick_pads(ui, &shown);
+            }
             for parameter in shown.parameters.iter().filter(|p| only.is_none_or(|id| id == p.id)) {
                 ui.push_id(&parameter.id, |ui| {
                     ui.label(&parameter.name);
@@ -135,6 +138,9 @@ impl App {
                         });
                     }
                 });
+            }
+            if only.is_none() && self.workspace() != Workspace::Animate {
+                self.joystick_add(ui);
             }
         });
     }

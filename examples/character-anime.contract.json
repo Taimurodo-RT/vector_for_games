@@ -92,6 +92,14 @@
           "default": 0.0
         }
       ],
+      "joysticks": [
+        {
+          "name": "face_pad",
+          "title": "Лицо",
+          "x": "turn",
+          "y": "mood"
+        }
+      ],
       "events": [],
       "sockets": [],
       "areas": []

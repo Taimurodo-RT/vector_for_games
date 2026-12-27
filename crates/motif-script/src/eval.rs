@@ -116,6 +116,7 @@ impl<'a> Evaluator<'a> {
                 override_close: None,
                 anims: HashMap::new(),
                 parameter_values: HashMap::new(),
+                joystick_sites: HashMap::new(),
                 driver_sites: HashMap::new(),
                 corrective_sites: HashMap::new(),
                 blocks_start: None,
@@ -1279,10 +1280,11 @@ impl<'a> Evaluator<'a> {
                 | Stmt::Machine { .. }
                 | Stmt::Weights { .. }
                 | Stmt::Parameter { .. }
+                | Stmt::Joystick { .. }
                 | Stmt::Driver { .. }
                 | Stmt::Corrective { .. } => {
                     if parent.is_some() || generated {
-                        self.err(Span::new(0, 0), "anim, machine, weights, override, parameter, driver и corrective пишутся на верхнем уровне");
+                        self.err(Span::new(0, 0), "anim, machine, weights, override, parameter, joystick, driver и corrective пишутся на верхнем уровне");
                     }
                 }
             }

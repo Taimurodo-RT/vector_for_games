@@ -52,7 +52,7 @@ pub use model::{
     WeightStroke,
 };
 pub use morph::{MatchEnd, Morph, MorphLink, blend_linked, check_links, nearest_place, piece_count, place_point};
-pub use parameters::{CorrectiveKey, CorrectiveTrack, PoseCorrective, PoseDriver, PoseParameter};
+pub use parameters::{CorrectiveKey, CorrectiveTrack, Joystick, PoseCorrective, PoseDriver, PoseParameter};
 pub use particles::Emitter;
 pub use roll::Roll;
 pub use rope::{Pin, Rope};

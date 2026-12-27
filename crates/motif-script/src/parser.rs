@@ -228,6 +228,13 @@ pub enum Stmt {
         tracks: Vec<TrackAst>,
         span: Span,
     },
+    /// `joystick look "Взгляд" x turn y nod`.
+    Joystick {
+        joystick: motif_core::Joystick,
+        x_span: Span,
+        y_span: Span,
+        span: Span,
+    },
     Corrective {
         id: String,
         parameters: [String; 2],
@@ -807,6 +814,7 @@ impl<'a> Parser<'a> {
             }
             "anim" => self.anim(span),
             "parameter" => self.pose_parameter(span),
+            "joystick" => self.joystick(span),
             "driver" => self.pose_driver(span),
             "corrective" => self.pose_corrective(span),
             "machine" => self.machine(span),
@@ -1457,6 +1465,31 @@ impl<'a> Parser<'a> {
         }
         let parameter = motif_core::PoseParameter { id, name, min, max, default, value };
         Ok(Stmt::Parameter { parameter, span: Span::new(start.start, value_span.end), value_span, uid })
+    }
+
+    fn joystick(&mut self, start: Span) -> Result<Stmt, ScriptError> {
+        let (id, _) = self.ident("имя джойстика: joystick look \"Взгляд\" x turn y nod")?;
+        let name = match self.peek() {
+            Some(Tok::Str(s)) => {
+                let s = s.clone();
+                self.pos += 1;
+                s
+            }
+            _ => id.clone(),
+        };
+        let mut axis = |want: &str| -> Result<(String, Span), ScriptError> {
+            let (got, span) = self.ident(want)?;
+            if got != want {
+                return Err(self.err(span, format!("ожидалось {want} и параметр: joystick look x turn y nod")));
+            }
+            self.ident("имя параметра движения")
+        };
+        let (x, x_span) = axis("x")?;
+        let (y, y_span) = axis("y")?;
+        if !self.at_line_end() {
+            return Err(self.err(self.peek_span(), "лишнее в конце джойстика"));
+        }
+        Ok(Stmt::Joystick { joystick: motif_core::Joystick { id, name, x, y }, x_span, y_span, span: Span::new(start.start, y_span.end) })
     }
 
     fn pose_driver(&mut self, start: Span) -> Result<Stmt, ScriptError> {

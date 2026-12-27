@@ -22,6 +22,7 @@ mod highlight;
 mod importer;
 mod include_ui;
 mod isolate;
+mod joystick_ui;
 mod kit_ui;
 mod layers;
 mod layout_ui;

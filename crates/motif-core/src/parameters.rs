@@ -13,6 +13,17 @@ pub struct PoseParameter {
     pub value: f64,
 }
 
+/// `joystick look "Взгляд" x turn y nod`: one handle that moves two parameters at once, across
+/// and up (Live2D's controllers, Rive's joysticks). Right is the `x` parameter's maximum and up
+/// the `y` parameter's maximum.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Joystick {
+    pub id: String,
+    pub name: String,
+    pub x: String,
+    pub y: String,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct PoseDriver {
     pub parameter: String,
@@ -80,6 +91,10 @@ pub struct PoseCorrective {
 impl Document {
     pub fn parameter(&self, id: &str) -> Option<&PoseParameter> {
         self.parameters.iter().find(|p| p.id == id)
+    }
+
+    pub fn joystick(&self, id: &str) -> Option<&Joystick> {
+        self.joysticks.iter().find(|j| j.id == id)
     }
 
     /// Changes a control, not the source document. Call `apply_parameters` before `rig`
