@@ -101,6 +101,8 @@ pub struct App {
     pub(crate) scene: Scene,
     pub(crate) errors: Vec<ScriptError>,
     pub(crate) selected: Option<String>,
+    /// Своя доля «Промежутка» (0…1, можно за края).
+    pub(crate) breakdown_share: f64,
     /// Further selected objects besides `selected` (Shift-click, marquee).
     pub(crate) also: Vec<String>,
     /// The group being worked in: everything outside it is dimmed on the canvas and out of reach.
@@ -325,6 +327,7 @@ impl App {
             scene,
             errors: Vec::new(),
             selected: None,
+            breakdown_share: 0.5,
             also: Vec::new(),
             clipboard: (String::new(), Vec::new()),
             edit_group: None,

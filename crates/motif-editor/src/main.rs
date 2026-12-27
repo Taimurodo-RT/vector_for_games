@@ -6,6 +6,7 @@ mod app;
 mod boards_ui;
 mod body_ui;
 mod bone_ui;
+mod breakdown;
 mod brush_ui;
 mod canvas;
 mod canvas_drag;
