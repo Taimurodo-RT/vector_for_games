@@ -30,6 +30,7 @@ pub mod contract;
 mod detach;
 pub use content::quoted_content;
 pub use contract::{Contract, contract, contract_json};
+pub use expr::eval as eval_expr;
 pub use reyvec::{MorphFile, reyvec_morph, reyvec_morph_json, reyvec_morph_warnings};
 pub mod correctives;
 mod edit;
