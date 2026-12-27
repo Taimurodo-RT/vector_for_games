@@ -1,0 +1,45 @@
+motif 1
+// Смешивание по числу: шаг плавно переходит в бег. Внизу выберите «Машина состояний»,
+// нажмите ▶ и тяните speed от 0 до 1 — капля идёт, ускоряется и бежит без рывка.
+artboard "Капля" 480x320 bg #20243a
+
+let ink = #11131c
+let skin = #5ee0a0
+
+rect    ground "Земля" at 240 280 size 480 80 fill #2e3452
+ellipse shadow "Тень"  at 240 238 size 90 14  fill #000000 opacity 0.3
+group hero "Капля" at 240 190 {
+  ellipse body "Тело" at 0 0 size 100 96 fill skin stroke ink 4
+  ellipse eye1 at -16 -12 size 12 18 fill ink
+  ellipse eye2 at 16 -12 size 12 18 fill ink
+}
+
+anim Idle 1.6s loop {
+  body.h   0: 96 | 0.8: 88 | 1.6: 96
+  body.w   0: 100 | 0.8: 106 | 1.6: 100
+}
+
+// Шаг и бег одной длины, поэтому в смеси идут в такт: толчок у обоих на 0 и 0.4 с.
+anim Walk 0.8s loop {
+  hero.y   0: 190 ease-out | 0.2: 184 ease-in | 0.4: 190 ease-out | 0.6: 184 ease-in | 0.8: 190
+  hero.rot 0: 3 | 0.8: 3
+  shadow.w 0: 94 | 0.2: 84 | 0.4: 94 | 0.6: 84 | 0.8: 94
+  event step 0 0.4
+}
+
+anim Run 0.8s loop {
+  hero.y   0: 190 ease-out | 0.2: 158 ease-in | 0.4: 190 ease-out | 0.6: 158 ease-in | 0.8: 190
+  hero.rot 0: 12 | 0.8: 12
+  body.h   0: 84 | 0.2: 102 | 0.4: 84 | 0.6: 102 | 0.8: 84
+  body.w   0: 110 | 0.2: 92 | 0.4: 110 | 0.6: 92 | 0.8: 110
+  shadow.w 0: 100 | 0.2: 60 | 0.4: 100 | 0.6: 60 | 0.8: 100
+  event stride 0 0.4
+}
+
+machine Hero {
+  input speed 0
+  state Idle at 40 40
+  state Move blend speed Walk 0 Run 1 at 260 40
+  Idle -> Move when speed > 0.05 blend 0.2s
+  Move -> Idle when speed <= 0.05 blend 0.3s
+}

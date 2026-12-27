@@ -247,6 +247,7 @@ const SYNTAX: &[(&str, &[(&str, &str)])] = &[
             ("  input speed 0 · input hover false · input jump trigger", "вход: число, флаг, триггер"),
             ("  state Idle at 40 80", "состояние играет анимацию Idle"),
             ("  state Walk anim Run", "или другую анимацию"),
+            ("  state Move blend speed Walk 0 Run 1", "смесь по числовому входу: шаг при 0, бег при 1"),
             ("  Idle -> Walk when speed > 0.5 blend 0.2s", "переход: условие и смешивание"),
             ("  any -> Jump when jump · Jump -> Idle at end", "из любого; в конце анимации"),
             ("  … when hover and not dead", "несколько условий; not — флаг выключен"),

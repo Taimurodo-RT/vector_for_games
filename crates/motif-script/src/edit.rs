@@ -1536,7 +1536,7 @@ pub fn rename_anim(src: &str, scene: &Scene, anim: &str, new_name: &str, base: O
     // Every edit stays inside its own block, so done from the bottom up each one still finds
     // its place in the original script; no step in between has to parse.
     let mut steps: Vec<(usize, Option<String>)> = vec![(name.start, None)];
-    for m in scene.doc.machines.iter().filter(|m| m.states.iter().any(|s| s.anim == anim)) {
+    for m in scene.doc.machines.iter().filter(|m| m.states.iter().any(|s| s.anims().contains(&anim))) {
         steps.push((scene.machines.get(&m.name).ok_or("машина без места в скрипте")?.span.start, Some(m.name.clone())));
     }
     steps.sort_by_key(|s| std::cmp::Reverse(s.0));
@@ -1548,6 +1548,11 @@ pub fn rename_anim(src: &str, scene: &Scene, anim: &str, new_name: &str, base: O
                 for s in &mut m.states {
                     if s.anim == anim {
                         s.anim = new_name.to_string();
+                    }
+                    for (a, _) in s.blend.iter_mut().flat_map(|b| b.points.iter_mut()) {
+                        if a == anim {
+                            *a = new_name.to_string();
+                        }
                     }
                 }
             })
@@ -1622,7 +1627,7 @@ pub fn reverse_anim(src: &str, scene: &Scene, anim: &str) -> Option<(String, Str
 /// Returns the script without animation `anim`. Refused while a machine state plays it.
 pub fn delete_anim(src: &str, scene: &Scene, anim: &str) -> Result<String, String> {
     let users: Vec<String> =
-        scene.doc.machines.iter().flat_map(|m| m.states.iter().filter(|s| s.anim == anim).map(move |s| format!("{}.{}", m.name, s.name))).collect();
+        scene.doc.machines.iter().flat_map(|m| m.states.iter().filter(|s| s.anims().contains(&anim)).map(move |s| format!("{}.{}", m.name, s.name))).collect();
     if !users.is_empty() {
         return Err(format!("её играют состояния {}: сначала дайте им другую анимацию", users.join(", ")));
     }

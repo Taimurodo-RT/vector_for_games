@@ -771,6 +771,7 @@ impl<'a> Evaluator<'a> {
         let mut m = Machine { name: name.to_string(), inputs: Vec::new(), listeners: Vec::new(), states: Vec::new(), transitions: Vec::new(), any_pos: None };
         let mut site = MachineSite { span, close, inputs: Vec::new(), listeners: Vec::new(), states: Vec::new(), transitions: Vec::new(), any: None };
         // Inputs and states first: transitions may name them before they are written.
+        let mut blend_inputs: Vec<(String, Span)> = Vec::new();
         for l in lines {
             match &l.line {
                 MachineLine::Input { name, name_span, kind, default, uid } => {
@@ -784,7 +785,7 @@ impl<'a> Evaluator<'a> {
                     m.inputs.push(Input { name: name.clone(), kind: *kind, default: *default });
                     site.inputs.push(l.span);
                 }
-                MachineLine::State { name, name_span, anim, at, uid } => {
+                MachineLine::State { name, name_span, anim, blend, at, uid } => {
                     if m.state(name).is_some() || name == "any" {
                         self.err(*name_span, format!("состояние «{name}» уже есть"));
                         continue;
@@ -792,13 +793,34 @@ impl<'a> Evaluator<'a> {
                     if let Err((span, msg)) = give_id(&mut self.scene.doc.ids, motif_core::IdKind::State, &m.name, name, uid) {
                         self.err(span, msg);
                     }
+                    if let Some(b) = blend {
+                        if anim.is_some() {
+                            self.err(*name_span, "у состояния либо anim, либо blend");
+                            continue;
+                        }
+                        if let Some((a, span, _)) = b.points.iter().find(|(a, ..)| self.scene.doc.animation(a).is_none()) {
+                            self.err(*span, format!("нет анимации «{a}»"));
+                            continue;
+                        }
+                        let mut points: Vec<(String, f64)> = b.points.iter().map(|(a, _, v)| (a.clone(), *v)).collect();
+                        points.sort_by(|x, y| x.1.total_cmp(&y.1));
+                        if points.windows(2).any(|w| w[0].1 == w[1].1) {
+                            self.err(b.input.1, "у двух анимаций смешивания одно значение: дайте им разные");
+                            continue;
+                        }
+                        blend_inputs.push(b.input.clone());
+                        let blend = motif_core::StateBlend { input: b.input.0.clone(), points };
+                        m.states.push(State { name: name.clone(), anim: blend.points[0].0.clone(), pos: *at, blend: Some(blend) });
+                        site.states.push(l.span);
+                        continue;
+                    }
                     let (anim, anim_span) = anim.clone().unwrap_or((name.clone(), *name_span));
                     if self.scene.doc.animation(&anim).is_none() {
                         let hint = if anim == *name { format!(": напишите state {name} anim ИмяАнимации") } else { String::new() };
                         self.err(anim_span, format!("нет анимации «{anim}»{hint}"));
                         continue;
                     }
-                    m.states.push(State { name: name.clone(), anim, pos: *at });
+                    m.states.push(State { name: name.clone(), anim, pos: *at, blend: None });
                     site.states.push(l.span);
                 }
                 MachineLine::AnyAt(x, y) => {
@@ -806,6 +828,14 @@ impl<'a> Evaluator<'a> {
                     site.any = Some(l.span);
                 }
                 MachineLine::Transition { .. } | MachineLine::Listen { .. } => {}
+            }
+        }
+        // A blend state reads a number input, which may be written after it.
+        for (input, span) in blend_inputs {
+            match m.input(&input).map(|i| m.inputs[i].kind) {
+                Some(InputKind::Number) => {}
+                Some(_) => self.err(span, format!("смешивание читает число, а «{input}» — флаг: input {input} 0")),
+                None => self.err(span, format!("нет входа «{input}»: добавьте строку input {input} 0")),
             }
         }
         for l in lines {

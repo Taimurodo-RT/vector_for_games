@@ -46,7 +46,7 @@ pub use fluid::Fluid;
 pub use ids::{IdKind, Ids};
 pub use kurbo;
 pub use layout::{Stack, StackAlign, StackDir, anchor_text, anchor_word};
-pub use machine::{Cond, CondOp, Input, InputKind, Listener, Machine, MachinePlayer, PointerEvent, State, Transition};
+pub use machine::{Cond, CondOp, Input, InputKind, Listener, Machine, MachinePlayer, PointerEvent, State, StateBlend, Transition};
 pub use model::{
     AnimEvent, Animation, Artboard, Document, EventValue, Gradient, Ik, Keyframe, Node, Prop, Purpose, ShapeKind, Skin, SkinBind, Tile, Track, Value,
     WeightStroke,

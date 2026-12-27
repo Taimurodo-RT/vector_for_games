@@ -148,7 +148,7 @@ mod tests {
                 Input { name: "jump".into(), kind: InputKind::Trigger, default: 0.0 },
             ],
             listeners: Vec::new(),
-            states: ["Idle", "Run", "Jump"].iter().map(|s| State { name: s.to_string(), anim: s.to_string(), pos: None }).collect(),
+            states: ["Idle", "Run", "Jump"].iter().map(|s| State::plays(s, s)).collect(),
             transitions: vec![
                 Transition { from: Some(0), to: 1, conds: vec![Cond { input: "speed".into(), op: CondOp::Gt, value: 0.5 }], at_end: false, blend: 0.0 },
                 Transition { from: None, to: 2, conds: vec![Cond { input: "jump".into(), op: CondOp::Is, value: 0.0 }], at_end: false, blend: 0.0 },
