@@ -163,7 +163,7 @@ impl App {
         if !motif_core::is_dial(doc, i) {
             if doc.animations.iter().all(|a| !a.name.eq_ignore_ascii_case("value"))
                 && theme::button(ui, "Нарисовать анимацией Value", theme::ButtonKind::Normal)
-                    .on_hover_text("Пустая анимация Value: её начало — значение 0, конец — 1. Любой рисунок, ключи в Animate.")
+                    .on_hover_text("Пустая анимация Value: её начало — значение 0, конец — 1. Любой рисунок, ключи в «Анимации».")
                     .clicked()
             {
                 act.add_value = true;
@@ -311,7 +311,7 @@ impl App {
             }
             if !missing.is_empty()
                 && theme::button(ui, &format!("Добавить состояния {}", missing.join(" и ")), theme::ButtonKind::Normal)
-                    .on_hover_text("Пустые анимации состояний: в Animate меняйте свойства, последний кадр станет картинкой состояния")
+                    .on_hover_text("Пустые анимации состояний: в «Анимации» меняйте свойства, последний кадр станет картинкой состояния")
                     .clicked()
             {
                 act.add_states = true;
