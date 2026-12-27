@@ -10,6 +10,7 @@ use crate::rope::{self, Strand};
 use crate::soft::{self, Body};
 use crate::spring::{self, Sprung, Tip};
 use crate::squash::{self, Stretch};
+use crate::swing::{self, Swing};
 use crate::{Animation, Document};
 
 /// Simulation frames per second; each frame is split into `SUBSTEPS` steps.
@@ -46,6 +47,8 @@ pub struct SimState {
     pools: Vec<Pool>,
     sprays: Vec<Spray>,
     bodies: Vec<Body>,
+    #[cfg_attr(feature = "serde", serde(default))]
+    swings: Vec<Swing>,
     /// Seconds simulated, which drives the wind's gusts.
     time: f64,
     /// Nodes in the document it was started from: a different count means the scene changed.
@@ -56,6 +59,7 @@ impl SimState {
     /// A simulation at rest in `keys`, the document as the keys put it (before `rig`).
     pub fn new(keys: &Document) -> SimState {
         let values = spring::sprung(keys);
+        let swings = swing::swings(keys);
         let mut pose = keys.clone();
         pose.morph_all();
         pose.place_orbits();
@@ -74,6 +78,7 @@ impl SimState {
             pools: fluid::pools(&pose),
             sprays: particles::sprays(&pose),
             bodies: soft::bodies(&pose),
+            swings,
             time: 0.0,
             nodes: keys.nodes.len(),
         }
@@ -94,6 +99,7 @@ impl SimState {
         carry(&mut new.pools, &self.pools, ids);
         carry(&mut new.sprays, &self.sprays, ids);
         carry(&mut new.bodies, &self.bodies, ids);
+        swing::carry_swings(&mut new.swings, &self.swings);
         new.time = self.time;
         new
     }
@@ -105,7 +111,9 @@ impl SimState {
 
     /// Moves on by `dt` seconds (at most one frame) towards `keys`.
     pub fn step(&mut self, keys: &Document, dt: f64) {
+        swing::step_swings(&mut self.swings, keys, dt, SUBSTEPS);
         let mut pose = keys.clone();
+        swing::apply_swings(&self.swings, &mut pose);
         pose.morph_all();
         pose.world.time = self.time;
         if keys.has_fields() {
@@ -143,6 +151,7 @@ impl SimState {
     /// skins and soft bodies.
     pub fn apply(&self, keys: &Document) -> Document {
         let mut out = keys.clone();
+        swing::apply_swings(&self.swings, &mut out);
         out.morph_all();
         out.forms_all();
         spring::apply_values(&self.values, &mut out);
@@ -179,16 +188,17 @@ impl Document {
     /// particles, soft bodies), so posing
     /// needs a simulation.
     pub fn has_sim(&self) -> bool {
-        self.nodes.iter().any(|n| {
-            n.soft.is_some()
-                || n.spring.is_some()
-                || n.jiggle.is_some()
-                || n.squash.is_some()
-                || n.emit.is_some()
-                || n.rope.is_some()
-                || n.fluid.is_some()
-                || n.roll.is_some()
-        })
+        !self.physics.is_empty()
+            || self.nodes.iter().any(|n| {
+                n.soft.is_some()
+                    || n.spring.is_some()
+                    || n.jiggle.is_some()
+                    || n.squash.is_some()
+                    || n.emit.is_some()
+                    || n.rope.is_some()
+                    || n.fluid.is_some()
+                    || n.roll.is_some()
+            })
     }
 }
 

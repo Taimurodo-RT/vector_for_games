@@ -12,6 +12,8 @@ pub struct Document {
     pub parameters: Vec<crate::PoseParameter>,
     /// Handles that move two parameters at once (`joystick`).
     pub joysticks: Vec<crate::Joystick>,
+    /// Parameters that swing after others on a spring (`physics`).
+    pub physics: Vec<crate::ParamPhysics>,
     pub drivers: Vec<crate::PoseDriver>,
     pub correctives: Vec<crate::PoseCorrective>,
     /// State machines that switch between the animations.
@@ -1115,6 +1117,7 @@ impl Document {
             animations: Vec::new(),
             parameters: Vec::new(),
             joysticks: Vec::new(),
+            physics: Vec::new(),
             drivers: Vec::new(),
             correctives: Vec::new(),
             machines: Vec::new(),
@@ -1452,6 +1455,8 @@ impl Animation {
         let t = self.local_time(t);
         let mut out = doc.clone();
         out.time = t;
+        // A clip that keys a swinging parameter itself (baked physics) plays its keys.
+        out.physics.retain(|p| !self.tracks.iter().any(|t| t.prop == Prop::Parameter && t.node == p.output));
         for track in self.tracks.iter().filter(|t| t.prop == Prop::Parameter) {
             if let Some(v) = track.sample(t) {
                 out.set_animated_value(&track.node, track.prop, v);

@@ -190,6 +190,8 @@ pub struct Scene {
     pub parameter_values: HashMap<String, Span>,
     /// Where each `joystick` line is written, by its id.
     pub joystick_sites: HashMap<String, Span>,
+    /// Where each `physics` line is written, by its output parameter.
+    pub physics_sites: HashMap<String, Span>,
     pub driver_sites: HashMap<String, Vec<TrackSite>>,
     pub corrective_sites: HashMap<String, correctives::CorrectiveSite>,
     /// Offset of the first top-level `anim` or `override`: new objects are inserted before it.

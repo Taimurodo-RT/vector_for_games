@@ -228,6 +228,13 @@ pub enum Stmt {
         tracks: Vec<TrackAst>,
         span: Span,
     },
+    /// `physics sway from turn 1 body 0.5 spring 3 0.3 gain 1`.
+    Physics {
+        physics: motif_core::ParamPhysics,
+        output_span: Span,
+        input_spans: Vec<Span>,
+        span: Span,
+    },
     /// `joystick look "Взгляд" x turn y nod`.
     Joystick {
         joystick: motif_core::Joystick,
@@ -815,6 +822,7 @@ impl<'a> Parser<'a> {
             "anim" => self.anim(span),
             "parameter" => self.pose_parameter(span),
             "joystick" => self.joystick(span),
+            "physics" => self.param_physics(span),
             "driver" => self.pose_driver(span),
             "corrective" => self.pose_corrective(span),
             "machine" => self.machine(span),
@@ -1465,6 +1473,48 @@ impl<'a> Parser<'a> {
         }
         let parameter = motif_core::PoseParameter { id, name, min, max, default, value };
         Ok(Stmt::Parameter { parameter, span: Span::new(start.start, value_span.end), value_span, uid })
+    }
+
+    fn param_physics(&mut self, start: Span) -> Result<Stmt, ScriptError> {
+        const USAGE: &str = "physics sway from turn spring 3 0.3 gain 1";
+        let (output, output_span) = self.ident(&format!("выходной параметр: {USAGE}"))?;
+        let (word, span) = self.ident("from")?;
+        if word != "from" {
+            return Err(self.err(span, format!("после параметра нужно from и входы: {USAGE}")));
+        }
+        let mut inputs = Vec::new();
+        let mut input_spans = Vec::new();
+        while !self.at_line_end() && !self.word_is("spring") && !self.word_is("gain") {
+            let (id, span) = self.ident("входной параметр")?;
+            let weight = if matches!(self.peek(), Some(Tok::Num(_))) { self.num("вес входа")?.0 } else { 1.0 };
+            inputs.push((id, weight));
+            input_spans.push(span);
+        }
+        if inputs.is_empty() {
+            return Err(self.err(self.peek_span(), format!("нужен хотя бы один входной параметр: {USAGE}")));
+        }
+        let mut spring = motif_core::Spring::default();
+        let mut gain = 1.0;
+        let mut end = *input_spans.last().unwrap();
+        while !self.at_line_end() {
+            let (word, span) = self.ident("spring или gain")?;
+            match word.as_str() {
+                "spring" => {
+                    spring.freq = self.num("частота пружины")?.0;
+                    let (damp, s) = self.num("затухание пружины")?;
+                    spring.damp = damp;
+                    end = s;
+                }
+                "gain" => {
+                    let (g, s) = self.num("сила раскачки")?;
+                    gain = g;
+                    end = s;
+                }
+                _ => return Err(self.err(span, format!("ожидалось spring или gain: {USAGE}"))),
+            }
+        }
+        let physics = motif_core::ParamPhysics { output, inputs, spring, gain };
+        Ok(Stmt::Physics { physics, output_span, input_spans, span: Span::new(start.start, end.end) })
     }
 
     fn joystick(&mut self, start: Span) -> Result<Stmt, ScriptError> {

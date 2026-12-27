@@ -2656,3 +2656,28 @@ fn joysticks_tie_two_parameters() {
     assert!(out.ends_with("x turn y nod\njoystick pad x nod y turn\n"), "{out}");
     assert!(crate::parameters::add_joystick(&src, &s, &motif_core::Joystick { id: "look".into(), ..j }).is_none(), "имя занято");
 }
+
+#[test]
+fn physics_lines_parse_check_and_bake() {
+    let base = "artboard \"A\" 100x100\nparameter turn range -1 1 default 0 value 0\nparameter body range -1 1 default 0 value 0\nparameter sway range -1 1 default 0 value 0\nrect hair size 10 40\n";
+    let src = format!("{base}physics sway from turn body 0.5 spring 2 0.2 gain -2\nanim Look 2s {{\n  turn.value 0: 0 | 0.4: 1\n}}\n");
+    let s = scene(&src);
+    let p = &s.doc.physics[0];
+    assert_eq!((p.output.as_str(), p.inputs.clone(), p.spring.freq, p.gain), ("sway", vec![("turn".into(), 1.0), ("body".into(), 0.5)], 2.0, -2.0));
+    assert_eq!(crate::parameters::fmt_physics(p), "physics sway from turn body 0.5 spring 2 0.2 gain -2");
+    let plain = scene(&format!("{base}physics sway from turn\n"));
+    assert_eq!((plain.doc.physics[0].spring, plain.doc.physics[0].gain), (motif_core::Spring::default(), 1.0), "по умолчанию пружина 3 0.3 и сила 1");
+
+    let bad = |line: &str| crate::parse(&format!("{base}{line}\n")).unwrap_err()[0].message.clone();
+    assert!(bad("physics sway from blink").contains("нет параметра движения «blink»"));
+    assert!(bad("physics sway from sway").contains("сам себя"));
+    assert!(bad("physics sway from turn\nphysics sway from body").contains("уже есть physics"));
+    assert!(bad("physics sway from turn\nphysics body from sway").contains("входом другой physics"));
+    assert!(bad("physics sway from turn spring 0 0.3").contains("частота больше 0"));
+    assert!(bad("physics sway turn").contains("from"));
+    assert!(bad("physics sway from").contains("хотя бы один"));
+
+    let baked = crate::parameters::bake_physics(&src, &s, "Look", "sway").unwrap();
+    assert!(baked.contains("  sway.value  0: 0 linear | "), "{baked}");
+    assert!(crate::parameters::bake_physics(&baked, &scene(&baked), "Look", "sway").is_none(), "второй раз запекать нечего");
+}
