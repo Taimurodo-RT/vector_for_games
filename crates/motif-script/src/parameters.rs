@@ -155,6 +155,35 @@ pub fn set_form_value(src: &str, scene: &Scene, parameter: &str, node: &str, pro
     Some(crate::edit::splice(src, key.value, &crate::fmt_num(value)))
 }
 
+/// The `joystick` line for `j`.
+pub fn fmt_joystick(j: &motif_core::Joystick) -> String {
+    let name = if j.name == j.id { String::new() } else { format!(" \"{}\"", j.name.replace('"', "'")) };
+    format!("joystick {}{name} x {} y {}", j.id, j.x, j.y)
+}
+
+/// Returns the script with a new joystick on its own line after the last `parameter` or
+/// `joystick` line. `None` when the parameters do not exist, are the same, or the id is taken.
+pub fn add_joystick(src: &str, scene: &Scene, j: &motif_core::Joystick) -> Option<String> {
+    let doc = &scene.doc;
+    if j.x == j.y || doc.parameter(&j.x).is_none() || doc.parameter(&j.y).is_none() {
+        return None;
+    }
+    if doc.joystick(&j.id).is_some() || doc.parameter(&j.id).is_some() || doc.node(&j.id).is_some() {
+        return None;
+    }
+    let after = scene.parameter_values.values().chain(scene.joystick_sites.values()).map(|s| s.end).max()?;
+    let at = src[after..].find('\n').map_or(src.len(), |n| after + n);
+    Some(crate::edit::splice(src, Span::new(at, at), &format!("\n{}", fmt_joystick(j))))
+}
+
+/// Returns the script without joystick `id` and its line.
+pub fn delete_joystick(src: &str, scene: &Scene, id: &str) -> Option<String> {
+    let span = scene.joystick_sites.get(id)?;
+    let start = src[..span.start].rfind('\n').map_or(0, |n| n + 1);
+    let end = src[span.end..].find('\n').map_or(src.len(), |n| span.end + n + 1);
+    Some(crate::edit::splice(src, Span::new(start, end), ""))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -322,33 +351,4 @@ mod tests {
             assert!(pose.node("head").unwrap().path().unwrap().bounding_box().width() > 100.0);
         }
     }
-}
-
-/// The `joystick` line for `j`.
-pub fn fmt_joystick(j: &motif_core::Joystick) -> String {
-    let name = if j.name == j.id { String::new() } else { format!(" \"{}\"", j.name.replace('"', "'")) };
-    format!("joystick {}{name} x {} y {}", j.id, j.x, j.y)
-}
-
-/// Returns the script with a new joystick on its own line after the last `parameter` or
-/// `joystick` line. `None` when the parameters do not exist, are the same, or the id is taken.
-pub fn add_joystick(src: &str, scene: &Scene, j: &motif_core::Joystick) -> Option<String> {
-    let doc = &scene.doc;
-    if j.x == j.y || doc.parameter(&j.x).is_none() || doc.parameter(&j.y).is_none() {
-        return None;
-    }
-    if doc.joystick(&j.id).is_some() || doc.parameter(&j.id).is_some() || doc.node(&j.id).is_some() {
-        return None;
-    }
-    let after = scene.parameter_values.values().chain(scene.joystick_sites.values()).map(|s| s.end).max()?;
-    let at = src[after..].find('\n').map_or(src.len(), |n| after + n);
-    Some(crate::edit::splice(src, Span::new(at, at), &format!("\n{}", fmt_joystick(j))))
-}
-
-/// Returns the script without joystick `id` and its line.
-pub fn delete_joystick(src: &str, scene: &Scene, id: &str) -> Option<String> {
-    let span = scene.joystick_sites.get(id)?;
-    let start = src[..span.start].rfind('\n').map_or(0, |n| n + 1);
-    let end = src[span.end..].find('\n').map_or(src.len(), |n| span.end + n + 1);
-    Some(crate::edit::splice(src, Span::new(start, end), ""))
 }
