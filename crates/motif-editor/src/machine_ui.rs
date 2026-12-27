@@ -642,7 +642,9 @@ impl App {
                 match target {
                     Some(to) if Some(to) != from => {
                         let n = m.transitions.len();
-                        if self.machine_edit("machine-link", |m| m.transitions.push(Transition { from, to, conds: Vec::new(), at_end: false, blend: 0.0 })) {
+                        if self.machine_edit("machine-link", |m| {
+                            m.transitions.push(Transition { from, to, conds: Vec::new(), at_end: false, sync: false, blend: 0.0 })
+                        }) {
                             self.machine_pick = Some(MachineItem::Transition(n));
                             self.status = "Переход добавлен: задайте ему условие справа".into();
                         }
@@ -998,7 +1000,9 @@ impl App {
         }
         if let Some(to) = link {
             let n = m.transitions.len();
-            if self.machine_edit("machine-link", |m| m.transitions.push(Transition { from: Some(i), to, conds: Vec::new(), at_end: false, blend: 0.0 })) {
+            if self.machine_edit("machine-link", |m| {
+                m.transitions.push(Transition { from: Some(i), to, conds: Vec::new(), at_end: false, sync: false, blend: 0.0 })
+            }) {
                 self.machine_pick = Some(MachineItem::Transition(n));
             }
         }
@@ -1084,6 +1088,8 @@ impl App {
                 });
             });
             ui.checkbox(&mut new.at_end, RichText::new("Дождаться конца анимации").size(12.5).color(FG));
+            ui.checkbox(&mut new.sync, RichText::new("Синхронно по фазе").size(12.5).color(FG))
+                .on_hover_text("Новая анимация начнётся с той же доли цикла, где была старая: шаг ходьбы перейдёт в шаг бега без сбоя");
             ui.horizontal(|ui| {
                 ui.label(RichText::new("Смешивание").size(12.0).color(MUTED));
                 ui.add(egui::DragValue::new(&mut new.blend).speed(0.01).range(0.0..=10.0).max_decimals(2).suffix(" с"));

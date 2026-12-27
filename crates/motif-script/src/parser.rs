@@ -190,7 +190,7 @@ pub enum MachineLine {
     /// `listen btn hover -> hover`: the pointer on an object drives an input.
     Listen { node: String, node_span: Span, event: motif_core::PointerEvent, input: String, input_span: Span },
     /// `Idle -> Run when speed > 0.5 at end blend 0.2s`; `from` is `None` for `any`.
-    Transition { from: Option<String>, from_span: Span, to: String, to_span: Span, conds: Vec<CondAst>, at_end: bool, blend: f64 },
+    Transition { from: Option<String>, from_span: Span, to: String, to_span: Span, conds: Vec<CondAst>, at_end: bool, sync: bool, blend: f64 },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1790,9 +1790,9 @@ impl<'a> Parser<'a> {
                 }
                 self.pos += 1;
                 let (to, to_span) = self.ident("состояние после «->»")?;
-                let (mut conds, mut at_end, mut blend) = (Vec::new(), false, 0.0);
+                let (mut conds, mut at_end, mut sync, mut blend) = (Vec::new(), false, false, 0.0);
                 while !self.at_line_end() {
-                    let (key, key_span) = self.ident("when, at end или blend")?;
+                    let (key, key_span) = self.ident("when, at end, sync или blend")?;
                     match key.as_str() {
                         "when" => loop {
                             let negate = self.word_is("not");
@@ -1828,11 +1828,12 @@ impl<'a> Parser<'a> {
                             at_end = true;
                         }
                         "blend" => blend = self.num("время смешивания, например 0.2s")?.0.max(0.0),
-                        _ => return Err(self.err(key_span, format!("у перехода нет «{key}»: when условие, at end, blend 0.2s"))),
+                        "sync" => sync = true,
+                        _ => return Err(self.err(key_span, format!("у перехода нет «{key}»: when условие, at end, sync, blend 0.2s"))),
                     }
                 }
                 let from = (word != "any").then_some(word);
-                MachineLine::Transition { from, from_span: word_span, to, to_span, conds, at_end, blend }
+                MachineLine::Transition { from, from_span: word_span, to, to_span, conds, at_end, sync, blend }
             }
         };
         if !self.at_line_end() {

@@ -1064,6 +1064,7 @@ fn edits_machines() {
             to: 0,
             conds: vec![Cond { input: "dead".into(), op: CondOp::Not, value: 0.0 }],
             at_end: false,
+            sync: false,
             blend: 0.0,
         });
     })
@@ -2655,4 +2656,26 @@ fn joysticks_tie_two_parameters() {
     let out = crate::parameters::add_joystick(&src, &s, &j).unwrap();
     assert!(out.ends_with("x turn y nod\njoystick pad x nod y turn\n"), "{out}");
     assert!(crate::parameters::add_joystick(&src, &s, &motif_core::Joystick { id: "look".into(), ..j }).is_none(), "имя занято");
+}
+
+#[test]
+fn a_synced_transition_keeps_the_step() {
+    let src = "artboard \"A\" 100x100\nrect a size 10 10\nanim Walk 1s loop {\n  a.x 0: 0 | 1: 10\n  event step 0 0.5\n}\nanim Run 0.5s loop {\n  a.x 0: 0 | 0.5: 10\n  event step 0 0.25\n}\nmachine Hero {\n  input speed 0\n  state Walk\n  state Run\n  Walk -> Run when speed > 0.5 sync blend 0.1s\n  Run -> Walk when speed <= 0.5\n}\n";
+    let s = scene(src);
+    let m = &s.doc.machines[0];
+    assert!(m.transitions[0].sync && !m.transitions[1].sync);
+    assert_eq!(crate::machine::fmt_transition(m, &m.transitions[0]), "Walk -> Run when speed > 0.5 sync blend 0.1s");
+    let mut p = motif_core::MachinePlayer::new(m);
+    p.advance(m, &s.doc, 0.3);
+    p.set(m, "speed", 1.0);
+    p.advance(m, &s.doc, 0.0);
+    assert_eq!(p.state, 1);
+    assert!((p.time - 0.15).abs() < 1e-9, "30% цикла шага — 30% цикла бега: {}", p.time);
+    p.events.clear();
+    p.advance(m, &s.doc, 0.05);
+    assert!(p.events.is_empty(), "середина цикла: событие начала не повторяется: {:?}", p.events);
+    // Without sync the new state starts from its beginning.
+    p.set(m, "speed", 0.0);
+    p.advance(m, &s.doc, 0.0);
+    assert_eq!((p.state, p.time), (0, 0.0));
 }

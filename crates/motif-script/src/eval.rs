@@ -831,7 +831,7 @@ impl<'a> Evaluator<'a> {
             site.listeners.push(l.span);
         }
         for l in lines {
-            let MachineLine::Transition { from, from_span, to, to_span, conds, at_end, blend } = &l.line else { continue };
+            let MachineLine::Transition { from, from_span, to, to_span, conds, at_end, sync, blend } = &l.line else { continue };
             let from = match from {
                 None => None,
                 Some(f) => match m.state(f) {
@@ -866,7 +866,7 @@ impl<'a> Evaluator<'a> {
                 out.push(Cond { input: c.input.clone(), op: c.op, value: c.value });
             }
             if ok {
-                m.transitions.push(Transition { from, to, conds: out, at_end: *at_end, blend: *blend });
+                m.transitions.push(Transition { from, to, conds: out, at_end: *at_end, sync: *sync, blend: *blend });
                 site.transitions.push(l.span);
             }
         }

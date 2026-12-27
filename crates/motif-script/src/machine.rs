@@ -60,6 +60,9 @@ pub fn fmt_transition(m: &Machine, t: &Transition) -> String {
     if t.at_end {
         out += " at end";
     }
+    if t.sync {
+        out += " sync";
+    }
     if t.blend > 0.0 {
         out += &format!(" blend {}s", fmt_num(t.blend));
     }
