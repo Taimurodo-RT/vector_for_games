@@ -31,6 +31,27 @@ pub(crate) fn evaluate(src: &str, scene: &mut Scene, stmts: &[Stmt]) -> Vec<Scri
         scene.doc.parameters.push(p.clone());
         scene.parameter_values.insert(p.id.clone(), *value_span);
     }
+    for stmt in stmts {
+        let Stmt::Joystick { joystick: j, x_span, y_span, span } = stmt else { continue };
+        if span.start < crate::head_end(src) {
+            error(*span, "joystick пишется после artboard: он ведёт параметры одного холста".into());
+            continue;
+        }
+        if j.id == "world" || scene.doc.node(&j.id).is_some() || scene.doc.parameter(&j.id).is_some() || scene.doc.joystick(&j.id).is_some() {
+            error(*span, format!("имя джойстика «{}» занято", j.id));
+            continue;
+        }
+        if let Some((name, at)) = [(&j.x, x_span), (&j.y, y_span)].into_iter().find(|(p, _)| scene.doc.parameter(p).is_none()) {
+            error(*at, format!("нет параметра движения «{name}»: джойстик ведёт параметры, записанные строками parameter"));
+            continue;
+        }
+        if j.x == j.y {
+            error(*y_span, "по x и по y нужны разные параметры".into());
+            continue;
+        }
+        scene.doc.joysticks.push(j.clone());
+        scene.joystick_sites.insert(j.id.clone(), *span);
+    }
     let mut targets = HashSet::new();
     for stmt in stmts {
         let Stmt::Driver { parameter, tracks, span } = stmt else { continue };
@@ -301,4 +322,33 @@ mod tests {
             assert!(pose.node("head").unwrap().path().unwrap().bounding_box().width() > 100.0);
         }
     }
+}
+
+/// The `joystick` line for `j`.
+pub fn fmt_joystick(j: &motif_core::Joystick) -> String {
+    let name = if j.name == j.id { String::new() } else { format!(" \"{}\"", j.name.replace('"', "'")) };
+    format!("joystick {}{name} x {} y {}", j.id, j.x, j.y)
+}
+
+/// Returns the script with a new joystick on its own line after the last `parameter` or
+/// `joystick` line. `None` when the parameters do not exist, are the same, or the id is taken.
+pub fn add_joystick(src: &str, scene: &Scene, j: &motif_core::Joystick) -> Option<String> {
+    let doc = &scene.doc;
+    if j.x == j.y || doc.parameter(&j.x).is_none() || doc.parameter(&j.y).is_none() {
+        return None;
+    }
+    if doc.joystick(&j.id).is_some() || doc.parameter(&j.id).is_some() || doc.node(&j.id).is_some() {
+        return None;
+    }
+    let after = scene.parameter_values.values().chain(scene.joystick_sites.values()).map(|s| s.end).max()?;
+    let at = src[after..].find('\n').map_or(src.len(), |n| after + n);
+    Some(crate::edit::splice(src, Span::new(at, at), &format!("\n{}", fmt_joystick(j))))
+}
+
+/// Returns the script without joystick `id` and its line.
+pub fn delete_joystick(src: &str, scene: &Scene, id: &str) -> Option<String> {
+    let span = scene.joystick_sites.get(id)?;
+    let start = src[..span.start].rfind('\n').map_or(0, |n| n + 1);
+    let end = src[span.end..].find('\n').map_or(src.len(), |n| span.end + n + 1);
+    Some(crate::edit::splice(src, Span::new(start, end), ""))
 }

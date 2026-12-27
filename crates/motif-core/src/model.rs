@@ -10,6 +10,8 @@ pub struct Document {
     pub nodes: Vec<Node>,
     pub animations: Vec<Animation>,
     pub parameters: Vec<crate::PoseParameter>,
+    /// Handles that move two parameters at once (`joystick`).
+    pub joysticks: Vec<crate::Joystick>,
     pub drivers: Vec<crate::PoseDriver>,
     pub correctives: Vec<crate::PoseCorrective>,
     /// State machines that switch between the animations.
@@ -1112,6 +1114,7 @@ impl Document {
             nodes: Vec::new(),
             animations: Vec::new(),
             parameters: Vec::new(),
+            joysticks: Vec::new(),
             drivers: Vec::new(),
             correctives: Vec::new(),
             machines: Vec::new(),

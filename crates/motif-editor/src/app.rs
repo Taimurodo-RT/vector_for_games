@@ -161,6 +161,8 @@ pub struct App {
     pub(crate) check: Option<motif_core::UiCheck>,
     /// The pointer listener being put together in the machine panel: object, event, input.
     pub(crate) listen_draft: (String, motif_core::PointerEvent, String),
+    /// The two parameters picked for a new joystick.
+    pub(crate) joystick_draft: (String, String),
     /// The weight brush of skinned shapes.
     pub(crate) brush_w: crate::weights_ui::WeightBrush,
     /// Morph marks being placed on the canvas («Метки перетекания»).
@@ -360,6 +362,7 @@ impl App {
             take: None,
             check: None,
             listen_draft: (String::new(), motif_core::PointerEvent::Hover, String::new()),
+            joystick_draft: (String::new(), String::new()),
             graph: Default::default(),
             undo: Vec::new(),
             redo: Vec::new(),

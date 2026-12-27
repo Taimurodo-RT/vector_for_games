@@ -26,6 +26,10 @@ pub struct Board {
     pub animations: Vec<Animation>,
     pub machines: Vec<Machine>,
     pub parameters: Vec<Parameter>,
+    /// Handles that move two parameters at once (`joystick`): a game can give the player one
+    /// stick for both.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub joysticks: Vec<Joystick>,
     /// Every event the board's animations send, by name, sorted, each once.
     pub events: Vec<EventName>,
     /// Attachment points (`socket`): objects whose place, turn and scale the game reads.
@@ -163,6 +167,16 @@ pub struct Listener {
     pub input: String,
 }
 
+/// `joystick look "Взгляд" x turn y nod`: right is `x`'s maximum, up is `y`'s.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Joystick {
+    pub name: String,
+    pub title: String,
+    pub x: String,
+    pub y: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Parameter {
@@ -239,6 +253,7 @@ fn board(doc: &Document) -> Board {
             .iter()
             .map(|p| Parameter { id: id(IdKind::Parameter, "", &p.id), name: p.id.clone(), title: p.name.clone(), min: p.min, max: p.max, default: p.default })
             .collect(),
+        joysticks: doc.joysticks.iter().map(|j| Joystick { name: j.id.clone(), title: j.name.clone(), x: j.x.clone(), y: j.y.clone() }).collect(),
         events,
         sockets: doc.nodes.iter().filter(|n| n.socket).map(|n| n.id.clone()).collect(),
         areas: doc.nodes.iter().filter(|n| n.area).map(|n| n.id.clone()).collect(),

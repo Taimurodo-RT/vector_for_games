@@ -2631,3 +2631,28 @@ fn a_click_beside_an_open_outline_does_not_reach_it() {
     assert!(s.doc.hits_tree(sign, Point::new(70.0, 100.0)) && s.doc.hits_tree(sign, Point::new(130.0, 100.0)));
     assert!(!s.doc.hits_tree(sign, Point::new(30.0, 100.0)) && !s.doc.hits_tree(sign, Point::new(170.0, 100.0)));
 }
+
+#[test]
+fn joysticks_tie_two_parameters() {
+    let base =
+        "artboard \"A\" 100x100\nparameter turn \"Поворот\" range -1 1 default 0 value 0\nparameter nod range -1 1 default 0 value 0\nrect a size 10 10\n";
+    let src = format!("{base}joystick look \"Взгляд\" x turn y nod\n");
+    let s = scene(&src);
+    assert_eq!(s.doc.joysticks, [motif_core::Joystick { id: "look".into(), name: "Взгляд".into(), x: "turn".into(), y: "nod".into() }]);
+    assert_eq!(crate::parameters::fmt_joystick(&s.doc.joysticks[0]), "joystick look \"Взгляд\" x turn y nod");
+    let c = crate::contract(std::iter::once(&s.doc));
+    assert_eq!((c.boards[0].joysticks[0].x.as_str(), c.boards[0].joysticks[0].y.as_str()), ("turn", "nod"));
+
+    let bad = |line: &str| crate::parse(&format!("{base}{line}\n")).unwrap_err()[0].message.clone();
+    assert!(bad("joystick look x turn y blink").contains("нет параметра движения «blink»"));
+    assert!(bad("joystick look x turn y turn").contains("разные параметры"));
+    assert!(bad("joystick turn x turn y nod").contains("занято"));
+    assert!(bad("joystick look x turn").contains("ожидалось y"));
+    let head = crate::parse(&format!("joystick look x turn y nod\n{base}")).unwrap_err();
+    assert!(head.iter().any(|e| e.message.contains("после artboard")), "{head:?}");
+    // A joystick with its id as its name is written without one.
+    let j = motif_core::Joystick { id: "pad".into(), name: "pad".into(), x: "nod".into(), y: "turn".into() };
+    let out = crate::parameters::add_joystick(&src, &s, &j).unwrap();
+    assert!(out.ends_with("x turn y nod\njoystick pad x nod y turn\n"), "{out}");
+    assert!(crate::parameters::add_joystick(&src, &s, &motif_core::Joystick { id: "look".into(), ..j }).is_none(), "имя занято");
+}

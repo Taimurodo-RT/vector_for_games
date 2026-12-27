@@ -15,6 +15,7 @@ parameter look "Взгляд" range -1 1 default 0 value 0 id=fbwr
 parameter blink "Моргание" range 0 1 default 0 value 0 id=wrdc
 parameter mouth "Рот: улыбка / речь" range -1 1 default 0 value 0 id=tdxg
 parameter mood "Брови" range -1 1 default 0 value 0 id=bq2x
+joystick face_pad "Лицо" x turn y mood
 ellipse backdrop at 320 316 size 462 490 fill #e5e0f4
 ellipse halo at 320 300 size 400 420 fill #eeeafa
 ellipse ground at 320 646 size 334 24 fill #d9d3e8
