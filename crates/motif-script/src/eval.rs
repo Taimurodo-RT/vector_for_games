@@ -574,14 +574,44 @@ impl<'a> Evaluator<'a> {
         }
         self.check_roles();
         // Machines play animations, so they come last.
+        let mut layers: Vec<(String, String, Span)> = Vec::new();
         for s in stmts {
-            if let Stmt::Machine { name, name_span, lines, span, close } = s {
+            if let Stmt::Machine { name, name_span, layer, lines, span, close } = s {
                 self.note_block(span.start);
                 if self.scene.doc.machine(name).is_some() {
                     self.err(*name_span, format!("машина «{name}» уже есть"));
                     continue;
                 }
                 self.machine(name, lines, *span, *close);
+                if let Some((base, base_span)) = layer {
+                    layers.push((name.clone(), base.clone(), *base_span));
+                }
+            }
+        }
+        // A layer plays on top of a machine that is not a layer itself, so stacks stay one deep.
+        let tops: Vec<String> = self.scene.doc.machines.iter().map(|m| m.name.clone()).collect();
+        for (name, base, span) in layers {
+            if base == name {
+                self.err(span, "машина не может быть слоем самой себя");
+            } else if !tops.contains(&base) {
+                self.err(span, format!("нет машины «{base}»"));
+            } else if let Some(m) = self.scene.doc.machines.iter_mut().find(|m| m.name == name) {
+                m.layer = Some(base);
+            }
+        }
+        let doc = &self.scene.doc;
+        let nested: Vec<String> = doc
+            .machines
+            .iter()
+            .filter(|m| m.layer.as_ref().is_some_and(|b| doc.machine(b).is_some_and(|b| b.layer.is_some())))
+            .map(|m| m.name.clone())
+            .collect();
+        // Cleared, so two layers on each other never play each other round in circles.
+        for name in nested {
+            let span = self.scene.machines.get(&name).map_or(Span::new(0, 0), |s| s.span);
+            self.err(span, format!("«{name}» — слой поверх другого слоя: кладите слои прямо на основную машину"));
+            if let Some(m) = self.scene.doc.machines.iter_mut().find(|m| m.name == name) {
+                m.layer = None;
             }
         }
     }
@@ -768,7 +798,15 @@ impl<'a> Evaluator<'a> {
 
     fn machine(&mut self, name: &str, lines: &[MachineLineAst], span: Span, close: usize) {
         use motif_core::{Cond, CondOp, Input, InputKind, Listener, Machine, State, Transition};
-        let mut m = Machine { name: name.to_string(), inputs: Vec::new(), listeners: Vec::new(), states: Vec::new(), transitions: Vec::new(), any_pos: None };
+        let mut m = Machine {
+            name: name.to_string(),
+            inputs: Vec::new(),
+            listeners: Vec::new(),
+            states: Vec::new(),
+            transitions: Vec::new(),
+            any_pos: None,
+            layer: None,
+        };
         let mut site = MachineSite { span, close, inputs: Vec::new(), listeners: Vec::new(), states: Vec::new(), transitions: Vec::new(), any: None };
         // Inputs and states first: transitions may name them before they are written.
         let mut blend_inputs: Vec<(String, Span)> = Vec::new();

@@ -2703,3 +2703,76 @@ fn blend_state_errors_and_edits() {
     assert!(out.contains("state Move anim Walk at 40 60"), "{out}");
     scene(&out);
 }
+
+const LAYER_MACHINE: &str = "artboard \"A\" 200x100
+rect legs at 0 50 size 10 10
+rect arm at 0 20 size 10 4
+anim Run 1s loop {
+  legs.x 0: 0 linear | 1: 100 linear
+  arm.rot 0: 10 | 1: 10
+  event step 0.5
+}
+anim Rest 0.1s loop {
+}
+anim Shoot 0.5s {
+  arm.rot 0: -80 | 0.5: -80
+  event bang 0.1
+}
+machine Hero {
+  input fire trigger
+  state Run
+}
+machine Arms layer Hero {
+  input fire trigger
+  state Rest
+  state Shoot
+  Rest -> Shoot when fire
+  Shoot -> Rest at end
+}
+";
+
+#[test]
+fn a_layer_overrides_only_what_its_animation_keys() {
+    let s = scene(LAYER_MACHINE);
+    let hero = s.doc.machine("Hero").unwrap();
+    assert_eq!(s.doc.machine("Arms").unwrap().layer.as_deref(), Some("Hero"));
+    assert_eq!(s.doc.layers_of("Hero").len(), 1);
+    let num = |d: &motif_core::Document, n: &str, p: motif_core::Prop| d.animated_value(n, p).and_then(|v| v.as_num()).unwrap();
+    let mut p = motif_core::MachinePlayer::new(hero);
+    p.advance(hero, &s.doc, 0.2);
+    let d = p.pose(hero, &s.doc);
+    assert!((num(&d, "arm", motif_core::Prop::Rotation) - 10.0).abs() < 1e-9, "в Rest рукой правит Hero");
+    // The trigger set on Hero reaches the layer by name.
+    p.fire(hero, "fire");
+    p.advance(hero, &s.doc, 0.1);
+    p.advance(hero, &s.doc, 0.2);
+    let d = p.pose(hero, &s.doc);
+    assert!((num(&d, "arm", motif_core::Prop::Rotation) + 80.0).abs() < 1e-9, "слой стреляет");
+    assert!((num(&d, "legs", motif_core::Prop::X) - 50.0).abs() < 1e-6, "ноги бегут дальше: {}", num(&d, "legs", motif_core::Prop::X));
+    assert_eq!(p.events, ["step", "bang"], "события слоя идут после своих");
+    // At the end the layer goes back to Rest and Hero has the arm again.
+    p.advance(hero, &s.doc, 0.6);
+    p.advance(hero, &s.doc, 0.1);
+    let d = p.pose(hero, &s.doc);
+    assert_eq!(p.layers[0].state, 0);
+    assert!((num(&d, "arm", motif_core::Prop::Rotation) - 10.0).abs() < 1e-9);
+}
+
+#[test]
+fn layer_errors_and_edits() {
+    let bad = |from: &str, to: &str| crate::parse(&LAYER_MACHINE.replace(from, to)).unwrap_err()[0].message.clone();
+    assert!(bad("layer Hero", "layer Legs").contains("нет машины «Legs»"));
+    assert!(bad("layer Hero", "layer Arms").contains("самой себя"));
+    let nested = LAYER_MACHINE.replace("machine Hero {", "machine Hero layer Arms {");
+    assert!(crate::parse(&nested).unwrap_err().iter().any(|e| e.message.contains("слой поверх другого слоя")));
+
+    let s = scene(LAYER_MACHINE);
+    let out = crate::set_machine_layer(LAYER_MACHINE, &s, "Arms", None).unwrap();
+    assert!(out.contains("machine Arms {\n"), "{out}");
+    assert_eq!(scene(&out).doc.machine("Arms").unwrap().layer, None);
+    let back = crate::set_machine_layer(&out, &scene(&out), "Arms", Some("Hero")).unwrap();
+    assert_eq!(back, LAYER_MACHINE);
+    assert!(crate::set_machine_layer(LAYER_MACHINE, &s, "Hero", Some("Arms")).is_none(), "на слой не кладут");
+    let c = crate::contract(std::iter::once(&s.doc));
+    assert_eq!(c.boards[0].machines[1].layer.as_deref(), Some("Hero"));
+}

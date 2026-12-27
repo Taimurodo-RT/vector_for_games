@@ -298,12 +298,16 @@ impl App {
     pub(crate) fn machine_bar(&mut self, ui: &mut Ui) {
         let names: Vec<String> = self.scene.doc.machines.iter().map(|m| m.name.clone()).collect();
         let shown = self.shown_machine().map(|m| m.name.clone());
+        let label = |n: &str| match self.scene.doc.machine(n).and_then(|m| m.layer.as_deref()) {
+            Some(base) => format!("{n} · слой {base}"),
+            None => n.to_string(),
+        };
         ui.label(RichText::new("Машина").size(12.0).color(MUTED));
         let mut pick = None;
         let mut create = false;
         egui::ComboBox::from_id_salt("machine-pick").width(130.0).selected_text(shown.clone().unwrap_or_else(|| "нет".into())).show_ui(ui, |ui| {
             for n in &names {
-                if ui.selectable_label(shown.as_deref() == Some(n.as_str()), n).clicked() {
+                if ui.selectable_label(shown.as_deref() == Some(n.as_str()), label(n)).clicked() {
                     pick = Some(n.clone());
                 }
             }
@@ -712,6 +716,7 @@ impl App {
                         .size(11.5)
                         .color(FAINT),
                     );
+                    self.layer_row(ui, m);
                     if theme::button(ui, "Удалить машину", ButtonKind::Normal).clicked() && self.can_edit() {
                         let out = delete_machine(&self.src, &self.scene, &m.name);
                         if self.apply("machine-remove", out) {

@@ -193,6 +193,10 @@ pub struct Machine {
     pub transitions: Vec<Transition>,
     /// Where the `any` box sits in the editor graph.
     pub any_pos: Option<(f64, f64)>,
+    /// `machine Arms layer Hero`: the machine plays on top of machine Hero, at the same time.
+    /// Its animations override what they key (arms shoot while the legs run); everything else
+    /// stays as Hero poses it. It reads Hero's inputs of the same names.
+    pub layer: Option<String>,
 }
 
 impl Machine {
@@ -223,10 +227,14 @@ pub struct MachinePlayer {
     pub down: bool,
     /// The listened objects the held button was pressed on.
     pub grab: Vec<String>,
-    /// The animation events passed in the last [`advance`](Self::advance), in order.
+    /// The animation events passed in the last [`advance`](Self::advance), in order, with
+    /// those of the layers after the machine's own.
     pub events: Vec<String>,
     /// The current state has just begun: its events at 0 are still to come.
     fresh: bool,
+    /// The machines layered on top of this one (`machine Arms layer Hero`), in the order of the
+    /// script, each with its own state and time.
+    pub layers: Vec<MachinePlayer>,
 }
 
 impl MachinePlayer {
@@ -243,6 +251,39 @@ impl MachinePlayer {
             grab: Vec::new(),
             events: Vec::new(),
             fresh: true,
+            layers: Vec::new(),
+        }
+    }
+
+    /// Sets an input of the machine and the same-named input of every layer.
+    fn set_shared(&mut self, m: &Machine, doc: &Document, input: &str, value: f64) {
+        if let Some(i) = m.input(input) {
+            self.values[i] = value;
+        }
+        for (layer, lm) in self.layers.iter_mut().zip(doc.layers_of(&m.name)) {
+            layer.values.resize(lm.inputs.len(), 0.0);
+            if let Some(i) = lm.input(input) {
+                layer.values[i] = value;
+            }
+        }
+    }
+
+    /// Makes one player for every layer of `m`, and gives the layers the machine's input values
+    /// by name.
+    fn sync_layers(&mut self, m: &Machine, doc: &Document) {
+        let layers = doc.layers_of(&m.name);
+        self.layers.truncate(layers.len());
+        while self.layers.len() < layers.len() {
+            self.layers.push(MachinePlayer::new(layers[self.layers.len()]));
+        }
+        for (k, input) in m.inputs.iter().enumerate() {
+            let v = self.values.get(k).copied().unwrap_or(input.default);
+            for (layer, lm) in self.layers.iter_mut().zip(&layers) {
+                layer.values.resize(lm.inputs.len(), 0.0);
+                if let Some(i) = lm.input(&input.name) {
+                    layer.values[i] = v;
+                }
+            }
         }
     }
 
@@ -250,6 +291,13 @@ impl MachinePlayer {
         if let Some(i) = m.input(input) {
             self.values[i] = value;
         }
+    }
+
+    /// [`set`](Self::set) that also reaches the layers' inputs of the same name at once (the
+    /// next [`advance`](Self::advance) does that anyway).
+    pub fn set_with_layers(&mut self, m: &Machine, doc: &Document, input: &str, value: f64) {
+        self.sync_layers(m, doc);
+        self.set_shared(m, doc, input, value);
     }
 
     /// Fires a trigger (or sets a flag): the next [`advance`](Self::advance) sees it.
@@ -406,6 +454,12 @@ impl MachinePlayer {
         if self.blend_time >= self.blend {
             self.prev = None;
         }
+        let mut passed = passed;
+        self.sync_layers(m, doc);
+        for (layer, lm) in self.layers.iter_mut().zip(doc.layers_of(&m.name)) {
+            passed.extend(layer.pass(lm, doc, dt));
+            self.events.extend(layer.events.iter().cloned());
+        }
         passed
     }
 
@@ -414,6 +468,9 @@ impl MachinePlayer {
     pub fn settle(&mut self, m: &Machine, doc: &Document) -> Option<usize> {
         if m.states.is_empty() {
             return None;
+        }
+        for (layer, lm) in self.layers.iter_mut().zip(doc.layers_of(&m.name)) {
+            layer.settle(lm, doc);
         }
         let taken = self.ready(m, doc);
         if let Some(k) = taken {
@@ -483,9 +540,19 @@ impl MachinePlayer {
         }
     }
 
-    /// The keys of `state` at its time `t`: its animation, or the mix of a blend state.
-    fn state_keys(&self, m: &Machine, doc: &Document, state: usize, t: f64) -> Document {
-        let pose = |name: &str| doc.animation(name).map_or_else(|| doc.clone(), |a| a.keys_at(doc, t));
+    /// The keys of `state` at its time `t`: its animation, or the mix of a blend state. A layer
+    /// (`on_top`) poses over `doc` as the machine below left it: only what its animations key.
+    fn state_keys(&self, m: &Machine, doc: &Document, state: usize, t: f64, on_top: bool) -> Document {
+        let pose = |name: &str| match doc.animation(name) {
+            Some(a) if on_top && !a.tracks.iter().any(|t| t.prop == Prop::Parameter) => {
+                // Parameters again would undo what the machine below keyed over their drivers.
+                let mut out = doc.clone();
+                a.apply_node_keys(&mut out, t);
+                out
+            }
+            Some(a) => a.keys_at(doc, t),
+            None => doc.clone(),
+        };
         let Some(s) = m.states.get(state) else { return doc.clone() };
         let Some(b) = &s.blend else { return pose(&s.anim) };
         let Some((i, j, w)) = b.pair(self.value(m, &b.input)) else { return doc.clone() };
@@ -499,14 +566,24 @@ impl MachinePlayer {
         mix_keys(&animated_props(doc, &[a, c]), pose(a), pose(c), w)
     }
 
-    /// The keys of the current state, mixed with the previous one during a blend, before `rig`.
+    /// The keys of the current state, mixed with the previous one during a blend, then the
+    /// layers on top, before `rig`.
     pub fn keys(&self, m: &Machine, doc: &Document) -> Document {
-        let out = self.state_keys(m, doc, self.state, self.time);
+        let mut out = self.own_keys(m, doc, doc, false);
+        for (layer, lm) in self.layers.iter().zip(doc.layers_of(&m.name)) {
+            out = layer.own_keys(lm, doc, &out, true);
+        }
+        out
+    }
+
+    /// The keys of this machine alone over `base`; `doc` is the scene with the animations.
+    fn own_keys(&self, m: &Machine, doc: &Document, base: &Document, on_top: bool) -> Document {
+        let out = self.state_keys(m, base, self.state, self.time, on_top);
         let w = self.blend_amount();
         let Some((prev, prev_t)) = self.prev.filter(|_| w < 1.0) else {
             return out;
         };
-        let old = self.state_keys(m, doc, prev, prev_t);
+        let old = self.state_keys(m, base, prev, prev_t, on_top);
         let anims: Vec<&str> = [prev, self.state].into_iter().filter_map(|s| m.states.get(s)).flat_map(State::anims).collect();
         mix_keys(&animated_props(doc, &anims), old, out, w)
     }
@@ -595,6 +672,7 @@ mod tests {
                 Transition { from: Some(2), to: 0, conds: vec![], at_end: true, blend: 0.0 },
             ],
             any_pos: None,
+            layer: None,
         }
     }
 

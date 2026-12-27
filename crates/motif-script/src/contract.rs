@@ -128,6 +128,9 @@ pub struct Machine {
     pub states: Vec<State>,
     /// Objects whose pointer hover, press, click or position drive an input (`listen`).
     pub pointer: Vec<Listener>,
+    /// `machine Arms layer Hero`: the machine plays on top of this one at the same time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layer: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -263,6 +266,7 @@ fn board(doc: &Document) -> Board {
                     })
                     .collect(),
                 pointer: m.listeners.iter().map(|l| Listener { node: l.node.clone(), event: l.event.keyword().into(), input: l.input.clone() }).collect(),
+                layer: m.layer.clone(),
             })
             .collect(),
         parameters: doc

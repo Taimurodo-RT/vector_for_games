@@ -1,0 +1,57 @@
+motif 1
+// Слои машины: капля бежит и машет рукой одновременно. Внизу «Машина состояний», машина Hero,
+// ▶, тяните speed и жмите «Сработать» у wave. Слой Arms (machine Arms layer Hero) меняет
+// только руку: ноги и тело остаются у Hero.
+artboard "Капля" 480x320 bg #20243a
+
+let ink = #11131c
+let skin = #5ee0a0
+
+rect    ground "Земля" at 240 280 size 480 80 fill #2e3452
+ellipse shadow "Тень"  at 240 238 size 90 14  fill #000000 opacity 0.3
+group hero "Капля" at 240 190 {
+  ellipse body "Тело" at 0 0 size 100 96 fill skin stroke ink 4
+  ellipse eye1 at -16 -12 size 12 18 fill ink
+  ellipse eye2 at 16 -12 size 12 18 fill ink
+  group arm "Рука" at 60 10 rot 30 pivot -22 0 {
+    rect hand at 0 0 size 44 14 r 7 fill skin stroke ink 3
+  }
+}
+
+anim Idle 1.6s loop {
+  body.h 0: 96 | 0.8: 88 | 1.6: 96
+  body.w 0: 100 | 0.8: 106 | 1.6: 100
+}
+
+anim Run 0.8s loop {
+  hero.y   0: 190 ease-out | 0.2: 158 ease-in | 0.4: 190 ease-out | 0.6: 158 ease-in | 0.8: 190
+  hero.rot 0: 10 | 0.8: 10
+  arm.rot  0: 40 | 0.4: 10 | 0.8: 40
+  shadow.w 0: 100 | 0.2: 60 | 0.4: 100 | 0.6: 60 | 0.8: 100
+}
+
+// Пустая анимация: в состоянии Rest слой ничего не меняет, руку ведёт Hero.
+anim Rest 0.1s loop {
+}
+
+anim Wave 1.2s {
+  arm.rot 0: 30 ease-out | 0.2: -70 | 0.4: -40 | 0.6: -70 | 0.8: -40 | 1: -70 ease-in | 1.2: 30
+  event wave 0.2
+}
+
+machine Hero {
+  input speed 0
+  input wave trigger
+  state Idle at 40 40
+  state Run at 260 40
+  Idle -> Run when speed > 0.5 blend 0.2s
+  Run -> Idle when speed <= 0.5 blend 0.3s
+}
+
+machine Arms layer Hero {
+  input wave trigger
+  state Rest at 40 40
+  state Wave at 260 40
+  Rest -> Wave when wave blend 0.1s
+  Wave -> Rest at end blend 0.2s
+}

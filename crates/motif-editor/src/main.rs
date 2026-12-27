@@ -24,6 +24,7 @@ mod importer;
 mod include_ui;
 mod isolate;
 mod kit_ui;
+mod layer_ui;
 mod layers;
 mod layout_ui;
 mod library_ui;

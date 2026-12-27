@@ -453,6 +453,7 @@ impl Player {
             states: if anim.is_empty() { Vec::new() } else { vec![State::plays(anim, anim)] },
             transitions: Vec::new(),
             any_pos: None,
+            layer: None,
         }
     }
 

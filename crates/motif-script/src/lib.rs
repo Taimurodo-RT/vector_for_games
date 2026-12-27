@@ -83,6 +83,7 @@ pub use library::{
 };
 pub use machine::{
     MachineItem, add_machine, delete_machine, delete_machine_item, edit_machine, fmt_listener, fmt_machine, fmt_transition, free_name, make_entry,
+    set_machine_layer,
 };
 pub use master::{BoardUse, PartUses, delete_symbol_parts, symbol_part_uses};
 use motif_core::{Color, Document, Prop};

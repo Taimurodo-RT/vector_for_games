@@ -253,6 +253,7 @@ const SYNTAX: &[(&str, &[(&str, &str)])] = &[
             ("  … when hover and not dead", "несколько условий; not — флаг выключен"),
             ("  listen btn hover -> hover", "мышь: hover press click x y на объекте"),
             ("}", "первое состояние — начальное"),
+            ("machine Arms layer Hero {", "слой: играет поверх Hero и меняет только то, что в его анимациях; входы — по именам Hero"),
         ],
     ),
     (

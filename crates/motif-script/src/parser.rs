@@ -381,6 +381,8 @@ pub enum Stmt {
     Machine {
         name: String,
         name_span: Span,
+        /// `machine Arms layer Hero {`: plays on top of machine Hero.
+        layer: Option<(String, Span)>,
         lines: Vec<MachineLineAst>,
         span: Span,
         /// Offset of the block's closing brace.
@@ -1628,7 +1630,13 @@ impl<'a> Parser<'a> {
 
     fn machine(&mut self, span: Span) -> Result<Stmt, ScriptError> {
         let (name, name_span) = self.ident("имя машины состояний")?;
-        self.expect(Tok::BlockOpen, "«{» в конце строки")?;
+        let layer = if self.word_is("layer") {
+            self.pos += 1;
+            Some(self.ident("машина, поверх которой играет слой: machine Arms layer Hero {")?)
+        } else {
+            None
+        };
+        self.expect(Tok::BlockOpen, "«{» в конце строки (или layer Машина {)")?;
         let mut lines = Vec::new();
         loop {
             match self.peek() {
@@ -1644,7 +1652,7 @@ impl<'a> Parser<'a> {
             }
         }
         let close = self.close_block()?;
-        Ok(Stmt::Machine { name, name_span, lines, span: Span::new(span.start, close + 1), close })
+        Ok(Stmt::Machine { name, name_span, layer, lines, span: Span::new(span.start, close + 1), close })
     }
 
     fn weights(&mut self, span: Span) -> Result<Stmt, ScriptError> {
